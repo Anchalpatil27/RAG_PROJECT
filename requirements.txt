@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+langchain==0.1.14
+langchain-community==0.0.33
+langchain-openai==0.1.7
+faiss-cpu
+pypdf
+python-dotenv
+openai
+google-generativeai
+streamlit
+requests
+reportlab
+langchain-core==0.1.53
+langchain-text-splitters==0.0.2

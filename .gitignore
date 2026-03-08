@@ -1,0 +1,17 @@
+# Environments
+.env
+venv/
+env/
+
+# Python compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Generated cache files
+document_text.txt
+
+# OS generated files
+.DS_Store
+Thumbs.db
