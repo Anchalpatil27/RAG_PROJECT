@@ -15,3 +15,11 @@ document_text.txt
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# CampusIQ generated files
+campus/node_modules/
+campus/dist/
+campus/public/runtime/
+campus/public/models/
+campus/public/examples/
+campus/test-results/
