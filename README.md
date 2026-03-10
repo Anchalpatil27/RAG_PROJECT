@@ -111,9 +111,3 @@ The [unit tests](campus/tests/search.test.mjs) cover passage coordinates, rankin
 ## Deployment
 
 The public site serves the root of the `gh-pages` branch. Only the static build from `campus/dist/` belongs there. From the project root, run `bash campus/tools/publish.sh` to rebuild, test and publish a release with repository write access. The [optional Actions template](campus/tools/campusiq-pages.yml) is inactive.
-
-## Project history
-
-The original [March 8 prototype](https://github.com/Anchalpatil27/RAG_PROJECT/tree/f808e80ca7e6a742584b948b14451c56e709b61d) sent the entire handbook to a hosted model. The earlier Python and HTML files remain for reference. CampusIQ reuses the sample PDF, but its browser application runs independently.
-
-The 30 CampusIQ commits dated March 9–13, 2026 reconstruct a learning schedule. Their timestamps do not represent the original development dates. Deployment history is separate.
