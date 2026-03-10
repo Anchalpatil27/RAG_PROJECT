@@ -45,3 +45,37 @@ export function passages(rows, page, example = false) {
   return out;
 }
 
+const stop = new Set(
+  "a am an the or of to as on at are is do does i my you your can could please would should about what where which when how why who it this in for and have much me tell show from with be get need required need there any by may more has that".split(
+    " ",
+  ),
+);
+export function terms(s) {
+  return [
+    ...new Set(
+      s
+        .toLowerCase()
+        .match(/[\p{L}\d]+/gu)
+        ?.filter((t) => !stop.has(t))
+        .map((t) => (t.length > 3 ? t.replace(/s$/, "") : t)) || [],
+    ),
+  ];
+}
+export function rank(chunks, question, queryVector) {
+  const keys = terms(question);
+  const frequencies = new Map(keys.map((k) => [k, 0]));
+  const bag = chunks.map((c) => new Set(terms(c.text)));
+  for (const set of bag)
+    for (const k of keys)
+      if (set.has(k)) frequencies.set(k, frequencies.get(k) + 1);
+  const weight = (k) =>
+    Math.log(1 + (chunks.length + 1) / (frequencies.get(k) + 1));
+  const total = keys.reduce((s, k) => s + weight(k), 0) || 1;
+  return chunks
+    .map((c, i) => {
+      const lexical =
+        keys.reduce((s, k) => s + (bag[i].has(k) ? weight(k) : 0), 0) / total;
+      return { ...c, score: lexical, lexical };
+    })
+    .sort((a, b) => b.score - a.score);
+}
