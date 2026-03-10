@@ -75,7 +75,14 @@ export function rank(chunks, question, queryVector) {
     .map((c, i) => {
       const lexical =
         keys.reduce((s, k) => s + (bag[i].has(k) ? weight(k) : 0), 0) / total;
-      return { ...c, score: lexical, lexical };
+      const semantic =
+        queryVector && c.vector
+          ? c.vector.reduce((s, v, j) => s + v * queryVector[j], 0)
+          : 0;
+      const score = queryVector
+        ? Math.max(0, semantic) * 0.68 + lexical * 0.32
+        : lexical;
+      return { ...c, score, lexical, semantic };
     })
     .sort((a, b) => b.score - a.score);
 }
