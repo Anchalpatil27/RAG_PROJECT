@@ -17,6 +17,8 @@ function open(bytes) {
 export async function parse(bytes, example = false) {
   const pdf = await open(bytes);
   try {
+    if (pdf.numPages > 120)
+      throw Error("Choose a shorter PDF (120 pages maximum).");
     const chunks = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const pg = await pdf.getPage(i);
@@ -37,7 +39,13 @@ export async function parse(bytes, example = false) {
       }
       chunks.push(...passages(rows, i, example));
       pg.cleanup();
+      if (chunks.length > 700)
+        throw Error(
+          "This document has too much text. Split it into smaller PDFs.",
+        );
     }
+    if (!chunks.length)
+      throw Error("No selectable text found. Scanned PDFs need OCR first.");
     return { pages: pdf.numPages, chunks };
   } finally {
     await pdf.destroy();
