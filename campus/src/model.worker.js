@@ -56,9 +56,16 @@ self.onmessage = async ({ data: { base, chunks, query, generate } }) => {
   let matches,
     method = "Semantic + keyword",
     answer = "";
+  try {
     matches = await retrieve(chunks, query);
+  } catch (error) {
+    console.warn("Semantic model unavailable", error);
+    matches = rank(chunks, query);
+    method = "Keyword fallback";
+  }
   self.postMessage({ matches, method });
   if (matches.length && generate) {
+    try {
       status("Drafting an answer on this device");
       generator ??= await pipeline(
         "text2text-generation",
@@ -77,6 +84,9 @@ self.onmessage = async ({ data: { base, chunks, query, generate } }) => {
         !source.match(/\d[\d,]*/g).every((n) => answer.includes(n))
       )
         answer = "";
+    } catch (error) {
+      console.warn("Using source text instead of generation", error);
+    }
   }
   self.postMessage({ done: true, answer });
 };
