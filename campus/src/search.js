@@ -84,5 +84,11 @@ export function rank(chunks, question, queryVector) {
         : lexical;
       return { ...c, score, lexical, semantic };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score)
+    .filter((c) =>
+      queryVector
+        ? c.score >= 0.3 && (c.semantic >= 0.38 || c.lexical >= 0.5)
+        : c.lexical >= 0.45,
+    )
+    .slice(0, 3);
 }
