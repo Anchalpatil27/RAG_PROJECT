@@ -53,6 +53,24 @@ async function retrieve(chunks, query) {
 self.onmessage = async ({ data: { base, chunks, query, generate } }) => {
   env.localModelPath = base + "models/";
   env.backends.onnx.wasm.wasmPaths = base + "runtime/";
-  const matches = await retrieve(chunks, query);
-  self.postMessage({ matches, done: true });
+  let matches,
+    method = "Semantic + keyword",
+    answer = "";
+    matches = await retrieve(chunks, query);
+  self.postMessage({ matches, method });
+  if (matches.length && generate) {
+      status("Drafting an answer on this device");
+      generator ??= await pipeline(
+        "text2text-generation",
+        "Xenova/flan-t5-small",
+        options,
+      );
+      const source = matches[0].text;
+      const [result] = await generator(
+        source + "\n\nAnswer this question from the passage above: " + query,
+        { max_new_tokens: 72, do_sample: false },
+      );
+    answer = result.generated_text;
+  }
+  self.postMessage({ done: true, answer });
 };
