@@ -1,5 +1,5 @@
 import { env, pipeline } from "@huggingface/transformers";
-import { rank } from "./search.js";
+import { rank, grounded, focus } from "./search.js";
 
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
@@ -65,12 +65,18 @@ self.onmessage = async ({ data: { base, chunks, query, generate } }) => {
         "Xenova/flan-t5-small",
         options,
       );
-      const source = matches[0].text;
+      const source = focus(matches[0], query);
       const [result] = await generator(
         source + "\n\nAnswer this question from the passage above: " + query,
         { max_new_tokens: 72, do_sample: false },
       );
-    answer = result.generated_text;
+      answer = grounded(result.generated_text, source);
+      // Don't shorten a multi-row numeric answer into an arbitrary single fact.
+      if (
+        (source.match(/\d[\d,]*/g) || []).length > 1 &&
+        !source.match(/\d[\d,]*/g).every((n) => answer.includes(n))
+      )
+        answer = "";
   }
   self.postMessage({ done: true, answer });
 };

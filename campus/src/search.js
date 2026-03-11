@@ -92,3 +92,36 @@ export function rank(chunks, question, queryVector) {
     )
     .slice(0, 3);
 }
+export function grounded(answer, context) {
+  const clean = answer.trim().replace(/^(answer:|<pad>)\s*/i, "");
+  const tokens = terms(clean);
+  const source = new Set(terms(context));
+  // Reject unsupported figures, new content words, and degenerate generations.
+  if (
+    !tokens.length ||
+    clean.length > 400 ||
+    tokens.some((t) => !source.has(t)) ||
+    /(.{4,})\1\1/i.test(clean)
+  )
+    return "";
+  if ((clean.match(/\d[\d,.]*\d|\d/g) || []).some((n) => !context.includes(n)))
+    return "";
+  return clean;
+}
+
+// Keep labels attached to their values when a retrieved passage is a table.
+export function focus(chunk, query) {
+  const lines = chunk.lines || [];
+  const fields = lines.filter((line) => /^[^:]{1,60}:\s+\S/.test(line));
+  if (fields.length < 2) return chunk.text;
+  const keys = terms(query);
+  const labels = fields.map((line) => terms(line.split(":")[0]));
+  const specific = keys.filter(
+    (k) => !labels.every((label) => label.includes(k)),
+  );
+  const selected = fields.filter((_, i) =>
+    labels[i].some((k) => specific.includes(k)),
+  );
+  return selected.length === 1 ? selected[0] : chunk.text;
+}
+
