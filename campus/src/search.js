@@ -125,3 +125,16 @@ export function focus(chunk, query) {
   return selected.length === 1 ? selected[0] : chunk.text;
 }
 
+export function followUp(question, previous, scope) {
+  if (!previous || previous.scope !== scope || !previous.matches?.length)
+    return question;
+  const q = question.trim();
+  if (
+    !/^(what about|how about|and |what if|when does it|where is it|is it|can i do that|what are (its|their)|how (do|can) i (apply|register)\??$)/i.test(
+      q,
+    )
+  )
+    return q;
+  const topic = terms(previous.question).slice(0, 6).join(" ");
+  return q + " (" + topic + ")";
+}
