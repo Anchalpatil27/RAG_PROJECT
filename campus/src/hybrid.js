@@ -65,5 +65,18 @@ export function search(index, question, vector) {
       : r.coverage;
   }
   const top = scores.sort((a, b) => b.rrf - a.rrf || b.score - a.score);
-  return top;
+  const eligible = top.filter((r) =>
+    vector
+      ? r.score >= 0.3 && (r.semantic >= 0.38 || r.coverage >= 0.5)
+      : r.coverage >= 0.4,
+  );
+  function unpack(row) {
+    const { vector, ...chunk } = rows[row.i].chunk;
+    return { ...chunk, ...row };
+  }
+  return {
+    matches: eligible.slice(0, 3).map(unpack),
+    candidates: top.slice(0, 5),
+  };
 }
+

@@ -1,3 +1,4 @@
+import { buildIndex, search } from "./hybrid.js";
 // Rows keep PDF coordinates. Chunks never cross a page boundary.
 export function passages(rows, page, example = false) {
   const out = [];
@@ -62,35 +63,7 @@ export function terms(s) {
   ];
 }
 export function rank(chunks, question, queryVector) {
-  const keys = terms(question);
-  const frequencies = new Map(keys.map((k) => [k, 0]));
-  const bag = chunks.map((c) => new Set(terms(c.text)));
-  for (const set of bag)
-    for (const k of keys)
-      if (set.has(k)) frequencies.set(k, frequencies.get(k) + 1);
-  const weight = (k) =>
-    Math.log(1 + (chunks.length + 1) / (frequencies.get(k) + 1));
-  const total = keys.reduce((s, k) => s + weight(k), 0) || 1;
-  return chunks
-    .map((c, i) => {
-      const lexical =
-        keys.reduce((s, k) => s + (bag[i].has(k) ? weight(k) : 0), 0) / total;
-      const semantic =
-        queryVector && c.vector
-          ? c.vector.reduce((s, v, j) => s + v * queryVector[j], 0)
-          : 0;
-      const score = queryVector
-        ? Math.max(0, semantic) * 0.68 + lexical * 0.32
-        : lexical;
-      return { ...c, score, lexical, semantic };
-    })
-    .sort((a, b) => b.score - a.score)
-    .filter((c) =>
-      queryVector
-        ? c.score >= 0.3 && (c.semantic >= 0.38 || c.lexical >= 0.5)
-        : c.lexical >= 0.45,
-    )
-    .slice(0, 3);
+  return search(buildIndex(chunks), question, queryVector).matches;
 }
 export function grounded(answer, context) {
   const clean = answer.trim().replace(/^(answer:|<pad>)\s*/i, "");
