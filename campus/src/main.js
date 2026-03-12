@@ -216,6 +216,9 @@ function suggestions() {
     ? `<div class="suggestHeading">${icon("Sparkles", 16)} Suggested questions</div><div class="cards">${choices.map(([sym, label, q, title], i) => `<button class="suggest c${i}" data-question="${esc(q)}"><span class="symbol">${icon(sym, 19)}</span><span>${esc(title)}</span>${icon("ArrowUpRight", 16)}</button>`).join("")}</div>`
     : "";
 }
+function sourceCard(s, i, m) {
+  return `<button class="cite" data-match="${m}:${i}"><span class="inline"><b class="ref">${i + 1}</b><b>${esc(getDoc(s.doc)?.name || "Document")}</b><span>p. ${s.page}</span></span><span class="relevance">${Math.round(100 * s.score)}% match ${icon("ArrowUpRight", 15)}</span><span class="snippet">${esc(s.text)}</span></button>`;
+}
 function messages() {
   const c = chat();
   if (!c) return;
@@ -227,9 +230,9 @@ function messages() {
  <div class="question">${esc(m.question)}</div>
  <article><div class="answerHead"><img src="./logo.svg" alt=""> CampusIQ <small>${esc(m.label || "")}</small>
  ${m.answer ? fileButton("copy:" + i, "Copy answer", "Copy") : ""}</div>
- ${m.answer ? `<div class="answer">${esc(m.answer)}</div>` : ""}
+ ${m.answer ? `<div class="answer">${esc(m.answer)} ${m.matches?.length ? `<button class="ref" data-match="${i}:0" title="Open source page">1</button>` : ""}</div>` : ""}
  ${m.pending ? `<p class="pending" aria-live="polite"><i></i><span>${esc(m.status)}</span></p>` : ""}
-</article>`,
+ ${m.matches?.length ? `<div class="evidence"><div class="overline">Source passages · ${esc(m.method)}</div>${m.matches.map((s, n) => sourceCard(s, n, i)).join("")}</div>` : ""}</article>`,
       )
       .join("") +
     "</div>";

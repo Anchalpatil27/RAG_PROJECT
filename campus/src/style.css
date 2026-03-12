@@ -605,6 +605,71 @@ article {
     transform: rotate(360deg);
   }
 }
+.evidence {
+  display: grid;
+  gap: 10px;
+}
+.evidence .overline {
+  padding: 24px 0 2px;
+  font-size: 10.5px;
+}
+.cite {
+  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  padding: 13px 15px;
+  border-radius: 12px;
+  font-size: 13px;
+  gap: 7px;
+  background: var(--field);
+}
+.cite:hover {
+  border-color: var(--accent);
+}
+.cite .inline {
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.cite b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cite .inline span {
+  white-space: nowrap;
+}
+.ref {
+  display: inline-grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 6px;
+  font-size: 12px;
+  min-width: 23px;
+  line-height: 22px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.relevance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 550;
+  font-size: 12px;
+}
+.snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--sub);
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
 .chat #composer {
   padding-top: 12px;
   padding-bottom: 10px;
