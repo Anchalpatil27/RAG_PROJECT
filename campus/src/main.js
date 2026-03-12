@@ -146,7 +146,7 @@ const composer = `<form id="composer"><textarea rows="2" id="ask" autocomplete="
 $("#app").innerHTML =
   `${sidebar}<button id="shade" aria-label="Dismiss sidebar" data-act="panel"></button>
 <main><header><div class="inline">${fileButton("panel", "Toggle sidebar", "PanelLeft", "openPanel")}<div id="pageTitle"></div></div>
-<div class="inline"><span class="divider"></span><button id="privacy" data-act="about">${icon("ShieldCheck", 17)}<span>Private workspace</span></button></div></header>
+<div class="inline">${fileButton("theme", "Switch theme", "Moon")}<span class="divider"></span><button id="privacy" data-act="about">${icon("ShieldCheck", 17)}<span>Private workspace</span></button></div></header>
 <div id="stage"><div id="feed"></div><div id="entry">${composer}<div id="suggestions"></div></div>
 <footer>CampusIQ can make mistakes. Check the cited pages for important details.</footer></div>
 </main><input hidden id="files" type="file" accept=".pdf,application/pdf" multiple>
@@ -455,6 +455,10 @@ function confirmation(title, body, action) {
     render();
   };
 }
+function theme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  $("[data-act=theme]").innerHTML = icon(dark ? "Sun" : "Moon");
+}
 $("#composer").onsubmit = (e) => {
   e.preventDefault();
   if (job) {
@@ -493,6 +497,10 @@ document.addEventListener("click", async (e) => {
   closeMobile();
   if (question) return ask(question);
   if (act === "close") return modal.close();
+  if (act === "theme") {
+    theme(!document.documentElement.classList.contains("dark"));
+    return;
+  }
   if (act === "about") return about();
   if (act?.startsWith("copy:")) {
     try {
