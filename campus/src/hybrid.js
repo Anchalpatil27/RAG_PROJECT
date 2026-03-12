@@ -55,5 +55,15 @@ export function search(index, question, vector) {
         s.semantic = dot(rows[s.i].chunk.vector, vector);
     order(scores, "semantic", "vectorRank");
   }
-  return scores;
+  for (const r of scores) {
+    // Weighted reciprocal rank fusion. Small k gives the top ranks more influence in a small corpus.
+    r.rrf =
+      (r.wordRank ? 1 / (10 + r.wordRank) : 0) +
+      (r.vectorRank ? 1.15 / (10 + r.vectorRank) : 0);
+    r.score = vector?.length
+      ? Math.max(0, r.semantic) * 0.68 + r.coverage * 0.32
+      : r.coverage;
+  }
+  const top = scores.sort((a, b) => b.rrf - a.rrf || b.score - a.score);
+  return top;
 }
