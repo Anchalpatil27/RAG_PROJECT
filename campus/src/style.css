@@ -777,6 +777,38 @@ h3:first-child {
   width: 17px;
   height: 17px;
 }
+.preview {
+  width: min(740px, 96vw);
+}
+.preview .modalBody {
+  padding: 0 0 12px;
+  background: var(--side);
+}
+.pdfbar {
+  padding: 10px 15px;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.pdfbar .quiet {
+  margin-left: auto;
+}
+.paper {
+  max-height: 58vh;
+  overflow: auto;
+  margin: 0 16px;
+  border: 1px solid var(--line);
+}
+canvas {
+  display: block;
+  width: 100%;
+}
+.quote {
+  padding: 14px 19px 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
 #notice {
   position: fixed;
   z-index: 30;

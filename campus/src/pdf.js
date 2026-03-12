@@ -51,3 +51,33 @@ export async function parse(bytes, example = false) {
     await pdf.destroy();
   }
 }
+export async function paint(canvas, doc, page, match) {
+  const pdf = await open(doc.bytes);
+  try {
+    const pg = await pdf.getPage(page);
+    const viewport = pg.getViewport({
+      scale: 1200 / pg.getViewport({ scale: 1 }).width,
+    });
+    if (viewport.height > 8000) throw Error("Page is too tall for preview.");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext("2d");
+    await pg.render({ canvasContext: ctx, viewport }).promise;
+    if (match?.page === page) {
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = "rgba(255,217,61,.55)";
+      for (const [x, y, w, h] of match.boxes) {
+        const [left, bottom, right, top] = viewport.convertToViewportRectangle([
+          x - 2,
+          y - h * 0.22,
+          x + w + 2,
+          y + h,
+        ]);
+        canvas.dataset.focus ??= String(Math.min(top, bottom) / canvas.height);
+        ctx.fillRect(left, top, right - left, bottom - top);
+      }
+    }
+  } finally {
+    await pdf.destroy();
+  }
+}

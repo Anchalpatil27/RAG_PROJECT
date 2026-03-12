@@ -32,7 +32,7 @@ import {
   Moon,
   MessageSquare,
 } from "lucide";
-import { parse } from "./pdf.js";
+import { parse, paint } from "./pdf.js";
 import { rank, focus, followUp } from "./search.js";
 const icons = {
   Plus,
@@ -330,6 +330,42 @@ function about() {
  <a class="external" href="https://github.com/Anchalpatil27/RAG_PROJECT" target="_blank" rel="noopener">Project on GitHub ↗</a> · <a class="external" href="./NOTICE.txt" target="_blank" rel="noopener">Model and software credits ↗</a>`,
   );
 }
+let previewId = 0;
+async function preview(doc, page = 1, match = null) {
+  if (!doc) return notify("This source is no longer in your library.");
+  const current = ++previewId;
+  popup(
+    doc.name,
+    `<div class="pdfbar"><button class="square" id="back" aria-label="Previous page" ${page === 1 ? "disabled" : ""}>${icon("ChevronLeft")}</button> Page ${page} of ${doc.pages} <button class="square" id="next" aria-label="Next page" ${page === doc.pages ? "disabled" : ""}>${icon("ChevronRight")}</button>
+ <button class="quiet" id="choose">${icon("MessagesSquare", 16)} Ask this PDF</button></div>
+ <div class="paper"><canvas aria-label="PDF page ${page}"></canvas></div>
+ ${match ? `<button id="excerpt" class="quote">Matched passage · p. ${match.page}<br>${esc(match.text)}</button>` : ""}`,
+    "preview",
+  );
+  $("#back").onclick = () => preview(doc, page - 1, match);
+  $("#next").onclick = () => preview(doc, page + 1, match);
+  if (match) $("#excerpt").onclick = () => preview(doc, match.page, match);
+  $("#choose").onclick = () => {
+    modal.close();
+    if (job)
+      return notify("Finish or stop the answer before changing documents.");
+    scope = doc.id;
+    sidebarRefresh();
+    if (!active) suggestions();
+    $("#ask").focus();
+  };
+  try {
+    const canvas = $("canvas");
+    await paint(canvas, doc, page, match);
+    if (match?.page === page && current === previewId && $(".paper")) {
+      $(".paper").scrollTop =
+        Number(canvas.dataset.focus) * canvas.clientHeight - 60;
+    }
+  } catch {
+    if (current === previewId && $(".paper"))
+      $(".paper").textContent = "This page could not be rendered.";
+  }
+}
 async function save(key, value) {
   if (!storage) return;
   try {
@@ -583,6 +619,12 @@ document.addEventListener("click", async (e) => {
     return;
   }
   closeMobile();
+  if (match) {
+    const [m, n] = match.split(":");
+    const s = chat().messages[m].matches[n];
+    return preview(getDoc(s.doc), s.page, s);
+  }
+  if (open) return preview(getDoc(open));
   if (question) return ask(question);
   if (act === "close") return modal.close();
   if (act === "theme") {
@@ -617,6 +659,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const [cmd, k] = act.split(":");
+  if (cmd === "preview") return preview(getDoc(k));
   if (act === "history") return historyView();
   if (act === "settings") return settings();
   if (act === "clear")
