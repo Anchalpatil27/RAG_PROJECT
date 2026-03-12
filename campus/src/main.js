@@ -135,7 +135,7 @@ ${newButton}
 <nav><button data-act="library">${icon("Library", 19)} Document library <span class="count" id="docCount">0</span></button>
 <button data-act="history">${icon("History", 19)} Chat history</button></nav>
 <div class="scroll"><section><div class="overline">Documents</div><div id="sources"></div>
-<button hidden class="upload" data-act="upload">${icon("CloudUpload", 19)} Upload PDFs</button></section>
+<button class="upload" data-act="upload">${icon("CloudUpload", 19)} Upload PDFs</button></section>
 <section id="recent"></section></div>
 <div class="asideEnd"><button data-act="settings">${icon("Settings2")} Settings</button>
 <button data-act="about">${icon("Info")} About CampusIQ</button></div></aside>`;
@@ -153,7 +153,6 @@ $("#app").innerHTML =
 <dialog id="modal"></dialog><div role="status" id="notice" hidden></div>`;
 const modal = $("#modal");
 document.querySelector("#composer [data-act=upload]").type = "button";
-$('#composer [data-act=upload]').hidden=true;
 function notify(text) {
   clearTimeout(flash);
   $("#notice").textContent = text;
@@ -442,6 +441,75 @@ function ask(question) {
     fallback();
   }
 }
+async function upload(files) {
+  if (job || uploading || !ready)
+    return notify("Wait for the current task to finish.");
+  if (!files.length) return;
+  modal.close();
+  uploading = true;
+  const errors = [];
+  let count = 0;
+  for (const file of files) {
+    try {
+      if (!file.name.toLowerCase().endsWith(".pdf"))
+        throw Error("Choose a PDF file.");
+      if (!file.size || file.size > 15 * 1024 ** 2)
+        throw Error("Select a non-empty PDF under 15 MB.");
+      if (docs.length >= 15)
+        throw Error("Remove an uploaded PDF to make space.");
+      notify("Reading " + file.name + "…");
+      const bytes = await file.arrayBuffer();
+      const hash = Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+        (x) => x.toString(16).padStart(2, "0"),
+      ).join("");
+      if (docs.some((d) => d.id === hash))
+        throw Error("Already in the library.");
+      const data = await parse(bytes);
+      if (
+        docs.reduce((n, d) => n + d.chunks.length, 0) + data.chunks.length >
+        1200
+      )
+        throw Error("Too many passages. Remove another PDF first.");
+      docs.push({ id: hash, name: file.name.slice(0, -4), bytes, ...data });
+      count++;
+    } catch (e) {
+      errors.push(
+        file.name +
+          " — " +
+          (e.name === "PasswordException"
+            ? "Unlock this PDF first."
+            : e.message),
+      );
+    }
+  }
+  uploading = false;
+  await save(
+    "docs",
+    docs.filter((d) => !d.sample),
+  );
+  scope = "all";
+  sidebarRefresh();
+  if (!active) suggestions();
+  if (count === 1 && files.length === 1) {
+    scope = docs.at(-1).id;
+    sidebarRefresh();
+    if (!active) suggestions();
+  }
+  if (errors.length)
+    popup(
+      "Upload report",
+      "<p>" +
+        count +
+        " added.</p>" +
+        errors.map((s) => "<p>" + esc(s) + "</p>").join(""),
+    );
+  else {
+    modal.close();
+    $("#ask").focus();
+  }
+  notify(count + " PDF" + (count === 1 ? "" : "s") + " added");
+}
 function confirmation(title, body, action) {
   popup(
     title,
@@ -481,6 +549,16 @@ $("#scope").onchange = (e) => {
   sidebarRefresh();
   if (!active) suggestions();
 };
+$("#files").onchange = (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  upload(files);
+};
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  upload([...e.dataTransfer.files]);
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMobile();
 });
@@ -502,6 +580,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (act === "about") return about();
+  if (act === "upload") return $("#files").click();
   if (act?.startsWith("copy:")) {
     try {
       await navigator.clipboard.writeText(
