@@ -1,0 +1,370 @@
+import "./style.css";
+import {
+  createElement,
+  Plus,
+  BookOpen,
+  MessagesSquare,
+  FileText,
+  CloudUpload,
+  Settings2,
+  ArrowUp,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  X,
+  Paperclip,
+  ShieldCheck,
+  PanelLeft,
+  History,
+  Trash2,
+  Landmark,
+  GraduationCap,
+  Wallet,
+  Library,
+  Copy,
+  Search,
+  FileUp,
+  StopCircle,
+  Info,
+  Sparkles,
+  Sun,
+  Moon,
+  MessageSquare,
+} from "lucide";
+import { parse } from "./pdf.js";
+import { rank, focus, followUp } from "./search.js";
+const icons = {
+  Plus,
+  BookOpen,
+  MessagesSquare,
+  FileText,
+  CloudUpload,
+  Settings2,
+  ArrowUp,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  X,
+  Paperclip,
+  ShieldCheck,
+  PanelLeft,
+  History,
+  Trash2,
+  Landmark,
+  GraduationCap,
+  Wallet,
+  Library,
+  Copy,
+  Search,
+  FileUp,
+  StopCircle,
+  Info,
+  Sparkles,
+  Sun,
+  Moon,
+  MessageSquare,
+};
+const icon = (name, size = 18) =>
+  createElement(icons[name], {
+    width: size,
+    height: size,
+    "stroke-width": 1.8,
+    "aria-hidden": true,
+  }).outerHTML;
+const $ = (s) => document.querySelector(s);
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+const id = () => crypto.randomUUID();
+const base = new URL(".", document.baseURI).href;
+const examples = [
+  ["handbook", "College Handbook"],
+  ["academic-guide", "Academic Guide"],
+  ["student-services", "Student Services"],
+];
+let storage,
+  docs = [],
+  chats = [],
+  active = null,
+  scope = "all",
+  view = "home",
+  worker,
+  job,
+  timeout,
+  flash,
+  uploading = false,
+  ready = false;
+let ai = true;
+const fileButton = (action, label, name, style = "") =>
+  `<button class="square ${style}" data-act="${action}" title="${label}" aria-label="${label}">${icon(name)}</button>`;
+const newButton = `<button class="primary new" data-act="new">${icon("Plus", 20)} New chat</button>`;
+const sidebar = `<aside><div class="brand"><button class="wordmark" data-act="new"><img src="./logo.svg" alt="">Campus<span>IQ</span></button>${fileButton("panel", "Close sidebar", "PanelLeft", "closePanel")}</div>
+${newButton}
+<nav><button data-act="library">${icon("Library", 19)} Document library <span class="count" id="docCount">0</span></button>
+<button data-act="history">${icon("History", 19)} Chat history</button></nav>
+<div class="scroll"><section><div class="overline">Documents</div><div id="sources"></div>
+<button hidden class="upload" data-act="upload">${icon("CloudUpload", 19)} Upload PDFs</button></section>
+<section id="recent"></section></div>
+<div class="asideEnd"><button data-act="settings">${icon("Settings2")} Settings</button>
+<button data-act="about">${icon("Info")} About CampusIQ</button></div></aside>`;
+const composer = `<form id="composer"><textarea rows="2" id="ask" autocomplete="off" placeholder="Ask a question about your documents..." maxlength="650" aria-label="Ask a question"></textarea>
+<div class="formControls"><div class="inline">${fileButton("upload", "Attach PDFs", "Paperclip")}
+<span class="divider"></span><label hidden class="scope">${icon("BookOpen", 17)}<span id="scopeText">All documents</span>${icon("ChevronDown", 14)}<select id="scope" aria-label="Search in"></select></label></div>
+<button class="send" type="submit" aria-label="Send question">${icon("ArrowUp", 22)}</button></div></form>`;
+$("#app").innerHTML =
+  `${sidebar}<button id="shade" aria-label="Dismiss sidebar" data-act="panel"></button>
+<main><header><div class="inline">${fileButton("panel", "Toggle sidebar", "PanelLeft", "openPanel")}<div id="pageTitle"></div></div>
+<div class="inline"><span class="divider"></span><button id="privacy" data-act="about">${icon("ShieldCheck", 17)}<span>Private workspace</span></button></div></header>
+<div id="stage"><div id="feed"></div><div id="entry">${composer}<div id="suggestions"></div></div>
+<footer>CampusIQ can make mistakes. Check the cited pages for important details.</footer></div>
+</main><input hidden id="files" type="file" accept=".pdf,application/pdf" multiple>
+<dialog id="modal"></dialog><div role="status" id="notice" hidden></div>`;
+const modal = $("#modal");
+document.querySelector("#composer [data-act=upload]").type = "button";
+$('#composer [data-act=upload]').hidden=true;
+function notify(text) {
+  clearTimeout(flash);
+  $("#notice").textContent = text;
+  $("#notice").hidden = false;
+  flash = setTimeout(() => ($("#notice").hidden = true), 4800);
+}
+function closeMobile() {
+  document.body.classList.remove("menu");
+}
+function chat() {
+  return chats.find((c) => c.id === active);
+}
+const getDoc = (key) => docs.find((d) => d.id === key);
+function docBtn(doc, full = false) {
+  return `<div class="doc"><button data-open="${doc.id}"><span class="pdf">${icon("FileText", 18)}</span><span class="docName"><b>${esc(doc.name)}</b><small>${doc.pages} page${doc.pages === 1 ? "" : "s"} · ${doc.sample ? "Sample" : "Uploaded"}</small></span></button>
+ ${full ? (doc.sample ? fileButton("preview:" + doc.id, "Open document", "ChevronRight") : fileButton("delete:" + doc.id, "Remove document", "Trash2")) : ""}</div>`;
+}
+function sidebarRefresh() {
+  $("#docCount").textContent = docs.length;
+  $("#sources").innerHTML = ready
+    ? docs.map((d) => docBtn(d)).join("")
+    : "<p>Opening samples…</p>";
+  $("#recent").innerHTML = chats.length
+    ? `<div class="overline">Recent chats</div>${chats
+        .slice(0, 5)
+        .map((c) => chatBtn(c))
+        .join("")}`
+    : "";
+  if (!getDoc(scope)) scope = "all";
+  $("#scope").innerHTML =
+    '<option value="all">All documents</option>' +
+    docs.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join("");
+  $("#scope").value = scope;
+  $("#scopeText").textContent = getDoc(scope)?.name || "All documents";
+}
+function chatBtn(c, full = false) {
+  return `<div class="chatRow ${active === c.id ? "selected" : ""}"><button data-chat="${c.id}">${icon("MessageSquare", 16)}<span>${esc(c.messages[0].question)}</span></button>${full ? fileButton("remove:" + c.id, "Delete conversation", "Trash2") : ""}</div>`;
+}
+function messages() {
+  const c = chat();
+  if (!c) return;
+  $("#feed").innerHTML =
+    '<div class="thread">' +
+    c.messages
+      .map(
+        (m, i) => `
+ <div class="question">${esc(m.question)}</div>
+ <article><div class="answerHead"><img src="./logo.svg" alt=""> CampusIQ <small>${esc(m.label || "")}</small>
+ ${m.answer ? fileButton("copy:" + i, "Copy answer", "Copy") : ""}</div>
+ ${m.answer ? `<div class="answer">${esc(m.answer)}</div>` : ""}
+ ${m.pending ? `<p class="pending" aria-live="polite"><i></i><span>${esc(m.status)}</span></p>` : ""}
+</article>`,
+      )
+      .join("") +
+    "</div>";
+}
+function scrollLast() {
+  requestAnimationFrame(() => {
+    const q = $("#feed .question:last-of-type");
+    if (q)
+      $("#feed").scrollTop +=
+        q.getBoundingClientRect().top -
+        $("#feed").getBoundingClientRect().top -
+        24;
+  });
+}
+function render() {
+  const c = chat();
+  view = c ? "chat" : "home";
+  $("#stage").className = view;
+  $("#pageTitle").innerHTML = c
+    ? '<span class="truncate">' + esc(c.messages[0].question) + "</span>"
+    : '<span class="headerTitle">AI assistant</span>';
+  if (c) {
+    messages();
+    $("#suggestions").replaceChildren();
+  } else {
+    $("#feed").innerHTML =
+      `<div class="hero"><img src="./campus.svg" alt=""><h1>Ask Campus<span>IQ</span></h1><p>Get answers from your campus documents, with sources you can check.</p></div>`;
+  }
+  sidebarRefresh();
+  $(".send").innerHTML = job ? icon("StopCircle", 22) : icon("ArrowUp", 23);
+  $(".send").setAttribute("aria-label", job ? "Stop answer" : "Send question");
+  $("#ask").placeholder = c
+    ? "Ask another question…"
+    : "Ask about attendance, fees, scholarships…";
+  $("#composer").hidden = true;
+  $("#scope").disabled = !!job;
+  $("#stage").scrollTop = 0;
+  if (c) scrollLast();
+}
+function popup(title, content, css = "") {
+  modal.className = css;
+  modal.innerHTML = `<div class="modalTitle"><h2>${esc(title)}</h2>${fileButton("close", "Close", "X")}</div><div class="modalBody">${content}</div>`;
+  if (!modal.open) modal.showModal();
+}
+function historyView() {
+  popup(
+    "Chat history",
+    chats.length
+      ? `<label class="search">${icon("Search")}<input id="filter" aria-label="Search chats" placeholder="Search conversations"></label><div id="results"></div>`
+      : "<p>No chats yet. Ask a question to start your first conversation.</p>",
+  );
+  if (chats.length) {
+    const search = () => {
+      const val = $("#filter").value.trim().toLowerCase();
+      $("#results").innerHTML =
+        chats
+          .filter((c) =>
+            c.messages.some((m) => m.question.toLowerCase().includes(val)),
+          )
+          .map((c) => chatBtn(c, true))
+          .join("") || "<p>No matches.</p>";
+    };
+    $("#filter").oninput = search;
+    search();
+  }
+}
+function settings() {
+  popup(
+    "Settings",
+    `<h3>Answer mode</h3><label class="option"><input type="checkbox" id="useAi" ${ai ? "checked" : ""}> Generate a short answer with FLAN-T5</label>
+ <p>Turn this off to show the closest passage directly. Semantic search uses MiniLM with keyword matching. The first AI question can download about 140 MB of browser models and runtime files.</p>
+ <h3>Local data</h3><p>${storage ? "Uploads and conversations are stored in this browser until you remove them." : "Browser storage unavailable. This session is temporary."}</p>
+ <button class="quiet" data-act="clear">Clear chat history</button>`,
+  );
+  $("#useAi").onchange = async (e) => {
+    ai = e.target.checked;
+    await save("ai", ai);
+  };
+}
+function about() {
+  popup(
+    "About CampusIQ",
+    `<p>CampusIQ searches PDF passages, then uses the best match to draft an answer. Open a citation to check the highlighted text on the original page.</p>
+ <h3>Private by design</h3><p>PDFs, questions, and generated answers stay on this device. Model files load from this site. Anyone using this browser profile can see saved chats. Remove private files on shared devices.</p>
+ <h3>What does a match mean?</h3><p>A match score combines semantic similarity and keyword overlap. It ranks passages, not the accuracy of an answer. If the model is unavailable, CampusIQ can still search for keywords and quote source text.</p>
+ <p>Use the three sample PDFs for a demo. They are fictional and do not represent official college policies. Scans, tables and complex layouts may not extract accurately.</p>
+ <a class="external" href="https://github.com/Anchalpatil27/RAG_PROJECT" target="_blank" rel="noopener">Project on GitHub ↗</a> · <a class="external" href="./NOTICE.txt" target="_blank" rel="noopener">Model and software credits ↗</a>`,
+  );
+}
+async function save(key, value) {
+  if (!storage) return;
+  try {
+    await storage.put("local", value, key);
+  } catch {
+    notify("Storage is full. The latest changes may only last for this tab.");
+  }
+}
+async function init() {
+  const uploads = (await storage?.get("local", "docs")) || [];
+  const samples = await Promise.allSettled(
+    examples.map(async ([key, name]) => {
+      const res = await fetch("./examples/" + key + ".pdf");
+      if (!res.ok) throw Error("Could not open " + name);
+      const bytes = await res.arrayBuffer();
+      return {
+        id: key,
+        name,
+        sample: true,
+        bytes,
+        ...(await parse(bytes, true)),
+      };
+    }),
+  );
+  docs = [
+    ...samples.filter((a) => a.status === "fulfilled").map((a) => a.value),
+    ...uploads,
+  ];
+  if (samples.some((s) => s.status === "rejected"))
+    notify("Some sample PDFs could not load. Reload or add your own.");
+  ready = true;
+  sidebarRefresh();
+}
+function confirmation(title, body, action) {
+  popup(
+    title,
+    `<p>${esc(body)}</p><div class="buttons"><button class="quiet" data-act="close">Cancel</button><button id="confirm" class="primary">Confirm</button></div>`,
+  );
+  $("#confirm").onclick = async () => {
+    modal.close();
+    await action();
+    if (!chat()) active = null;
+    await save("chats", chats);
+    render();
+  };
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMobile();
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { open, match, question, act, chat: chatId } = b.dataset;
+  if (act === "panel") {
+    document.body.classList.toggle(
+      matchMedia("(max-width:800px)").matches ? "menu" : "collapsed",
+    );
+    return;
+  }
+  closeMobile();
+  if (act === "close") return modal.close();
+  if (act === "about") return about();
+  if (!act && !chatId) return;
+  if (job || uploading || !ready)
+    return notify("Wait for the current task or stop the answer first.");
+  if (chatId || act === "new") {
+    modal.close();
+    active = chatId || null;
+    scope = chat()?.scope || "all";
+    $("#ask").value = "";
+    $("#ask").style.height = "";
+    render();
+    $("#ask").focus();
+    return;
+  }
+  const [cmd, k] = act.split(":");
+  if (act === "history") return historyView();
+  if (act === "settings") return settings();
+  if (act === "clear")
+    confirmation(
+      "Clear chat history?",
+      "This deletes all saved conversations from this browser.",
+      () => {
+        chats = [];
+      },
+    );
+  if (cmd === "remove")
+    confirmation(
+      "Delete conversation?",
+      "This removes the selected chat from this browser.",
+      () => {
+        chats = chats.filter((c) => c.id !== k);
+      },
+    );
+});
+render();
+init().catch(() =>
+  notify("Could not initialize the library. Please reload the page."),
+);
