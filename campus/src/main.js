@@ -275,6 +275,13 @@ function popup(title, content, css = "") {
   modal.innerHTML = `<div class="modalTitle"><h2>${esc(title)}</h2>${fileButton("close", "Close", "X")}</div><div class="modalBody">${content}</div>`;
   if (!modal.open) modal.showModal();
 }
+function library() {
+  popup(
+    "Document library",
+    `<p>Open a PDF to preview it or ask a question. Sample documents contain illustrative policies.</p><div class="libraryList">${docs.map((d) => docBtn(d, true)).join("")}</div>
+ <button class="upload drop" data-act="upload">${icon("FileUp", 21)} Upload or drop PDFs here</button><p class="fine">Text PDFs only · 15 MB and 120 pages per file. Files stay in this browser.</p>`,
+  );
+}
 function historyView() {
   popup(
     "Chat history",
@@ -581,6 +588,7 @@ document.addEventListener("click", async (e) => {
   }
   if (act === "about") return about();
   if (act === "upload") return $("#files").click();
+  if (act === "library" && !uploading) return library();
   if (act?.startsWith("copy:")) {
     try {
       await navigator.clipboard.writeText(
@@ -622,6 +630,26 @@ document.addEventListener("click", async (e) => {
       "This removes the selected chat from this browser.",
       () => {
         chats = chats.filter((c) => c.id !== k);
+      },
+    );
+  if (cmd === "delete" && !uploading)
+    confirmation(
+      "Remove document?",
+      "This also removes chats containing citations to this document.",
+      async () => {
+        stopModel();
+        docs = docs.filter((d) => d.id !== k);
+        chats = chats.filter(
+          (c) => !c.messages.some((m) => m.matches?.some((s) => s.doc === k)),
+        );
+        if (scope === k) {
+          scope = "all";
+          $("#ask").value = "";
+        }
+        await save(
+          "docs",
+          docs.filter((d) => !d.sample),
+        );
       },
     );
 });
