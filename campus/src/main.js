@@ -214,7 +214,7 @@ function render() {
   $("#ask").placeholder = c
     ? "Ask another question…"
     : "Ask about attendance, fees, scholarships…";
-  $("#composer").hidden = true;
+  $("#ask").disabled = !!job;
   $("#scope").disabled = !!job;
   $("#stage").scrollTop = 0;
   if (c) scrollLast();
@@ -302,6 +302,94 @@ async function init() {
   ready = true;
   sidebarRefresh();
 }
+function stopModel() {
+  worker?.terminate();
+  worker = null;
+  clearTimeout(timeout);
+}
+function finish(answer = "", cancelled = false) {
+  if (!job) return;
+  clearTimeout(timeout);
+  const m = job;
+  job = null;
+  m.pending = false;
+  m.label = cancelled
+    ? "Stopped"
+    : answer
+      ? "Generated · FLAN-T5"
+      : m.matches?.length
+        ? "Source excerpt"
+        : "";
+  m.answer = cancelled
+    ? "Answer stopped."
+    : answer ||
+      (m.matches?.length
+        ? focus(m.matches[0], m.question)
+        : "I couldn’t find a relevant passage. Try a different question or add a document that covers this topic.");
+  render();
+  save("chats", chats);
+}
+function ask(question) {
+  if (!ready || uploading)
+    return notify("Wait for the library to finish opening.");
+  if (job) return;
+  if (!question.trim()) {
+    $("#ask").focus();
+    return;
+  }
+  const chunks = docs
+    .filter((d) => scope === "all" || scope === d.id)
+    .flatMap((d) => d.chunks.map((c) => ({ ...c, doc: d.id })));
+  if (!chunks.length) return notify("Upload a PDF to begin.");
+  const c = chat() || { id: id(), messages: [] };
+  chats = [c, ...chats.filter((v) => v !== c)];
+  active = c.id;
+  c.scope = scope;
+  const query = followUp(question, c.messages.at(-1), scope);
+  job = {
+    scope,
+    question: question.trim(),
+    status: "Preparing local search…",
+    pending: true,
+  };
+  c.messages.push(job);
+  $("#ask").value = "";
+  $("#ask").style.height = "";
+  render();
+  const current = job;
+  const fallback = () => {
+    if (job !== current) return;
+    stopModel();
+    if (!job.matches) {
+      job.matches = rank(chunks, query);
+      job.method = "Keyword fallback";
+    }
+    finish();
+  };
+  timeout = setTimeout(fallback, 90000);
+  try {
+    worker ??= new Worker(new URL("./model.worker.js", import.meta.url), {
+      type: "module",
+    });
+    worker.onerror = fallback;
+    worker.onmessage = ({ data }) => {
+      if (job !== current) return;
+      if (data.matches) {
+        job.matches = data.matches;
+        job.method = data.method;
+        messages();
+      }
+      if (data.message) {
+        job.status = data.message;
+        $(".pending span").textContent = data.message;
+      }
+      if (data.done) finish(data.answer);
+    };
+    worker.postMessage({ base, chunks, query, generate: ai });
+  } catch {
+    fallback();
+  }
+}
 function confirmation(title, body, action) {
   popup(
     title,
@@ -315,6 +403,23 @@ function confirmation(title, body, action) {
     render();
   };
 }
+$("#composer").onsubmit = (e) => {
+  e.preventDefault();
+  if (job) {
+    stopModel();
+    finish("", true);
+  } else ask($("#ask").value);
+};
+$("#ask").onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    $("#composer").requestSubmit();
+  }
+};
+$("#ask").oninput = (e) => {
+  e.target.style.height = "auto";
+  e.target.style.height = Math.min(e.target.scrollHeight, 148) + "px";
+};
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMobile();
 });
@@ -331,6 +436,17 @@ document.addEventListener("click", async (e) => {
   closeMobile();
   if (act === "close") return modal.close();
   if (act === "about") return about();
+  if (act?.startsWith("copy:")) {
+    try {
+      await navigator.clipboard.writeText(
+        chat().messages[act.split(":")[1]].answer,
+      );
+      notify("Answer copied");
+    } catch {
+      notify("Select the answer to copy it manually.");
+    }
+    return;
+  }
   if (!act && !chatId) return;
   if (job || uploading || !ready)
     return notify("Wait for the current task or stop the answer first.");
