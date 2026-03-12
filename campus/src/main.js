@@ -88,6 +88,32 @@ const examples = [
   ["academic-guide", "Academic Guide"],
   ["student-services", "Student Services"],
 ];
+const presets = [
+  [
+    "GraduationCap",
+    "Academics",
+    "What is the minimum attendance required for exams?",
+    "What is the attendance requirement?",
+  ],
+  [
+    "Wallet",
+    "Fees",
+    "How much is the hostel fee?",
+    "How much is the hostel fee?",
+  ],
+  [
+    "BookOpen",
+    "Library",
+    "What are the library opening hours?",
+    "When is the library open?",
+  ],
+  [
+    "Landmark",
+    "Financial aid",
+    "How do I apply for a scholarship?",
+    "How do I apply for a scholarship?",
+  ],
+];
 let storage,
   docs = [],
   chats = [],
@@ -115,7 +141,7 @@ ${newButton}
 <button data-act="about">${icon("Info")} About CampusIQ</button></div></aside>`;
 const composer = `<form id="composer"><textarea rows="2" id="ask" autocomplete="off" placeholder="Ask a question about your documents..." maxlength="650" aria-label="Ask a question"></textarea>
 <div class="formControls"><div class="inline">${fileButton("upload", "Attach PDFs", "Paperclip")}
-<span class="divider"></span><label hidden class="scope">${icon("BookOpen", 17)}<span id="scopeText">All documents</span>${icon("ChevronDown", 14)}<select id="scope" aria-label="Search in"></select></label></div>
+<span class="divider"></span><label class="scope">${icon("BookOpen", 17)}<span id="scopeText">All documents</span>${icon("ChevronDown", 14)}<select id="scope" aria-label="Search in"></select></label></div>
 <button class="send" type="submit" aria-label="Send question">${icon("ArrowUp", 22)}</button></div></form>`;
 $("#app").innerHTML =
   `${sidebar}<button id="shade" aria-label="Dismiss sidebar" data-act="panel"></button>
@@ -166,6 +192,31 @@ function sidebarRefresh() {
 function chatBtn(c, full = false) {
   return `<div class="chatRow ${active === c.id ? "selected" : ""}"><button data-chat="${c.id}">${icon("MessageSquare", 16)}<span>${esc(c.messages[0].question)}</span></button>${full ? fileButton("remove:" + c.id, "Delete conversation", "Trash2") : ""}</div>`;
 }
+function suggestions() {
+  const choices =
+    scope === "all" || !getDoc(scope)
+      ? presets
+      : Array.from(getDoc(scope)?.chunks || [])
+          .slice(0, 4)
+          .map((chunk, i) => {
+            const excerpt = chunk.text.slice(0, 75);
+            const topic = excerpt
+              .split(/[.:?!]/)[0]
+              .split(" ")
+              .slice(0, 7)
+              .join(" ");
+            const question =
+              chunk.lines[0].length <= 46
+                ? "What does the PDF say about " +
+                  chunk.lines[0].replace(/[:.?]+$/, "") +
+                  "?"
+                : "Find this passage: " + topic;
+            return ["BookOpen", "Page " + chunk.page, question, question];
+          });
+  $("#suggestions").innerHTML = choices.length
+    ? `<div class="suggestHeading">${icon("Sparkles", 16)} Suggested questions</div><div class="cards">${choices.map(([sym, label, q, title], i) => `<button class="suggest c${i}" data-question="${esc(q)}"><span class="symbol">${icon(sym, 19)}</span><span>${esc(title)}</span>${icon("ArrowUpRight", 16)}</button>`).join("")}</div>`
+    : "";
+}
 function messages() {
   const c = chat();
   if (!c) return;
@@ -207,6 +258,7 @@ function render() {
   } else {
     $("#feed").innerHTML =
       `<div class="hero"><img src="./campus.svg" alt=""><h1>Ask Campus<span>IQ</span></h1><p>Get answers from your campus documents, with sources you can check.</p></div>`;
+    suggestions();
   }
   sidebarRefresh();
   $(".send").innerHTML = job ? icon("StopCircle", 22) : icon("ArrowUp", 23);
@@ -420,6 +472,11 @@ $("#ask").oninput = (e) => {
   e.target.style.height = "auto";
   e.target.style.height = Math.min(e.target.scrollHeight, 148) + "px";
 };
+$("#scope").onchange = (e) => {
+  scope = e.target.value;
+  sidebarRefresh();
+  if (!active) suggestions();
+};
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMobile();
 });
@@ -434,6 +491,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   closeMobile();
+  if (question) return ask(question);
   if (act === "close") return modal.close();
   if (act === "about") return about();
   if (act?.startsWith("copy:")) {
