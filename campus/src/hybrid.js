@@ -1,4 +1,5 @@
 // BM25 uses repeated tokens for term frequency. Only the query is deduplicated.
+import { terms } from "./search.js";
 function tokens(text) {
   return (
     text
@@ -18,4 +19,34 @@ export function buildIndex(chunks) {
   });
   const avg = rows.reduce((s, x) => s + x.length, 0) / rows.length || 1;
   return { rows, df, avg };
+}
+function order(rows, key, rank) {
+  rows
+    .filter((r) => r[key] > 0)
+    .sort((a, b) => b[key] - a[key])
+    .forEach((row, i) => (row[rank] = i + 1));
+}
+export function search(index, question) {
+  const { rows, df, avg } = index,
+    keys = terms(question);
+  const idf = keys.map((t) =>
+    Math.log(
+      1 + (rows.length - (df.get(t) || 0) + 0.5) / ((df.get(t) || 0) + 0.5),
+    ),
+  );
+  const scores = rows.map(({ counts, length, i }) => {
+    let bm25 = 0,
+      hits = 0;
+    keys.forEach((key, j) => {
+      const tf = counts.get(key) || 0;
+      if (tf) {
+        hits++;
+        bm25 +=
+          (idf[j] * tf * 2.2) / (tf + 1.2 * (0.25 + (0.75 * length) / avg));
+      }
+    });
+    return { i, bm25, coverage: hits / (keys.length || 1), semantic: 0 };
+  });
+  order(scores, "bm25", "wordRank");
+  return scores.sort((a, b) => b.bm25 - a.bm25);
 }
