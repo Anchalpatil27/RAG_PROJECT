@@ -181,3 +181,13 @@ export const benchmark = items.flatMap(
   ([doc, page, heading, anchor, queries]) =>
     queries.split("|").map((query) => ({ query, doc, page, heading, anchor })),
 );
+export function metrics(rows) {
+  const n = rows.length || 1;
+  return {
+    precision: rows.reduce((s, x) => s + (x.rank > 0 ? 1 / 3 : 0), 0) / n,
+    recall: rows.filter((x) => x.rank > 0).length / n,
+    mrr: rows.reduce((s, x) => s + (x.rank ? 1 / x.rank : 0), 0) / n,
+    first: rows.filter((x) => x.rank === 1).length / n,
+    latency: rows.reduce((s, x) => s + x.ms, 0) / n,
+  };
+}
