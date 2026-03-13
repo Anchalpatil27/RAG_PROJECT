@@ -1,6 +1,13 @@
 import { env, pipeline } from "@huggingface/transformers";
-import { rank, grounded, focus } from "./search.js";
-
+import { focus, grounded } from "./search.js";
+import {
+  buildIndex,
+  search,
+  combine,
+  comparison,
+  evidence,
+  splitQuery,
+} from "./hybrid.js";
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.backends.onnx.wasm.numThreads = 1;
@@ -11,31 +18,21 @@ const status = (message) => self.postMessage({ message });
 const options = {
   dtype: "q8",
   device: "wasm",
-  progress_callback: (event) => {
-    if (
-      event.status === "progress" &&
-      event.file.endsWith(".onnx") &&
-      event.total > 0
-    ) {
-      status(
-        "Loading local " +
-          (event.file.startsWith("onnx/model_") ? "search" : "answer") +
-          " model · " +
-          Math.round(event.progress) +
-          "%",
-      );
-    }
+  progress_callback: (e) => {
+    if (e.status === "progress" && e.file.endsWith(".onnx") && e.total > 0)
+      status("Loading local model · " + Math.round(e.progress) + "%");
   },
 };
-async function retrieve(chunks, query) {
-  status("Searching by meaning");
+const now = () => performance.now();
+async function encode(texts) {
   embedder ??= await pipeline(
     "feature-extraction",
     "Xenova/all-MiniLM-L6-v2",
     options,
   );
-  const encode = async (texts) =>
-    (await embedder(texts, { pooling: "mean", normalize: true })).tolist();
+  return (await embedder(texts, { pooling: "mean", normalize: true })).tolist();
+}
+async function embed(chunks) {
   const missing = chunks.filter((c) => !vectors.has(c.text));
   for (let i = 0; i < missing.length; i += 8) {
     status("Indexing passages · " + (i + 1) + " / " + missing.length);
@@ -43,50 +40,97 @@ async function retrieve(chunks, query) {
     const rows = await encode(batch.map((c) => c.text));
     batch.forEach((c, j) => vectors.set(c.text, rows[j]));
   }
-  const [vec] = await encode([query]);
-  return rank(
-    chunks.map((c) => ({ ...c, vector: vectors.get(c.text) })),
-    query,
-    vec,
-  ).map(({ vector, ...c }) => c);
+  return chunks.map((c) => ({ ...c, vector: vectors.get(c.text) }));
 }
-self.onmessage = async ({ data: { base, chunks, query, generate } }) => {
+async function generateText(prompt) {
+  generator ??= await pipeline(
+    "text2text-generation",
+    "Xenova/flan-t5-small",
+    options,
+  );
+  const [result] = await generator(prompt, {
+    max_new_tokens: 72,
+    do_sample: false,
+  });
+  return result.generated_text;
+}
+async function run({ base, chunks, query, generate, mode = "chat" }) {
   env.localModelPath = base + "models/";
   env.backends.onnx.wasm.wasmPaths = base + "runtime/";
-  let matches,
-    method = "Semantic + keyword",
-    answer = "";
+  let dense = true,
+    encoded = chunks;
   try {
-    matches = await retrieve(chunks, query);
-  } catch (error) {
-    console.warn("Semantic model unavailable", error);
-    matches = rank(chunks, query);
-    method = "Keyword fallback";
+    encoded = await embed(chunks);
+  } catch {
+    dense = false;
   }
-  self.postMessage({ matches, method });
-  if (matches.length && generate) {
+  const index = buildIndex(encoded);
+  const facets = splitQuery(query);
+  const queries = facets.length > 1 ? [query, ...facets] : [query];
+  let vecs = [];
+  if (dense)
     try {
-      status("Drafting an answer on this device");
-      generator ??= await pipeline(
-        "text2text-generation",
-        "Xenova/flan-t5-small",
-        options,
-      );
-      const source = focus(matches[0], query);
-      const [result] = await generator(
-        source + "\n\nAnswer this question from the passage above: " + query,
-        { max_new_tokens: 72, do_sample: false },
-      );
-      answer = grounded(result.generated_text, source);
-      // Don't shorten a multi-row numeric answer into an arbitrary single fact.
-      if (
-        (source.match(/\d[\d,]*/g) || []).length > 1 &&
-        !source.match(/\d[\d,]*/g).every((n) => answer.includes(n))
-      )
-        answer = "";
-    } catch (error) {
-      console.warn("Using source text instead of generation", error);
+      vecs = await encode(queries);
+    } catch {
+      dense = false;
     }
+  const results = queries.map((q, i) => ({
+    ...search(index, q, vecs[i]),
+    query: q,
+  }));
+  const { matches, count } = combine(results, query);
+  const method = dense ? "Semantic + BM25" : "BM25 fallback";
+  const trace = {
+    query,
+    dimensions: vecs[0]?.length || 0,
+    size: chunks.length,
+    facets: [],
+  };
+  self.postMessage({ matches, method });
+  const parts = [];
+  for (const [i, m] of matches.slice(0, count).entries()) {
+    const source = focus(m, m.facet);
+    let text = "";
+    if (generate)
+      try {
+        status("Drafting answer · " + (i + 1) + " / " + count);
+        const draft = await generateText(
+          source +
+            "\n\nAnswer this question from the passage above: " +
+            m.facet,
+        );
+        text = grounded(draft, source);
+        const nums = source.match(/\d[\d,]*/g) || [];
+        if (nums.length > 1 && !nums.every((n) => text.includes(n))) text = "";
+        if (
+          !source.toLowerCase().includes(text.toLowerCase().replace(/[.]$/, ""))
+        )
+          text = "";
+      } catch {
+        generate = false;
+      }
+    parts.push({ text: text || evidence(m, m.facet), generated: !!text });
   }
-  self.postMessage({ done: true, answer });
-};
+  const derived = comparison(
+    matches.slice(0, count).map((m) => focus(m, m.facet)),
+    query,
+  );
+  trace.accepted = parts.filter((p) => p.generated).length;
+  trace.unmatched = results
+    .slice(1)
+    .filter((r) => !r.matches.length)
+    .map((r) => r.query);
+  self.postMessage({
+    done: true,
+    trace,
+    parts,
+    derived,
+    answer: parts[0]?.generated ? parts[0].text : "",
+  });
+}
+self.onmessage = ({ data }) =>
+  run(data).catch((err) =>
+    self.postMessage({
+      error: err.message || "Could not finish this operation.",
+    }),
+  );
