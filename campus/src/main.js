@@ -1,4 +1,5 @@
 import "./style.css";
+import { openDB } from "idb";
 import {
   createElement,
   Plus,
@@ -375,6 +376,17 @@ async function save(key, value) {
   }
 }
 async function init() {
+  try {
+    storage = await openDB("campus-iq", 1, {
+      upgrade(db) {
+        db.createObjectStore("local");
+      },
+    });
+    chats = (await storage.get("local", "chats")) || [];
+    ai = (await storage.get("local", "ai")) ?? true;
+  } catch {
+    storage = null;
+  }
   const uploads = (await storage?.get("local", "docs")) || [];
   const samples = await Promise.allSettled(
     examples.map(async ([key, name]) => {
