@@ -80,3 +80,12 @@ export function search(index, question, vector) {
   };
 }
 
+export function splitQuery(question) {
+  const parts = question
+    .split(
+      /\s+(?:and(?: also)?|versus|vs\.?|compared (?:to|with)|as well as)\s+|[;?]+\s+(?=[a-z])/i,
+    )
+    .map((x) => x.replace(/^(compare|contrast)\s+/i, "").trim())
+    .filter((x) => terms(x).length);
+  return parts.length > 1 ? parts.slice(0, 3) : [question];
+}
