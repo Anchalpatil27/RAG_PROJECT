@@ -231,7 +231,7 @@ function messages() {
  <div class="question">${esc(m.question)}</div>
  <article><div class="answerHead"><img src="./logo.svg" alt=""> CampusIQ <small>${esc(m.label || "")}</small>
  ${m.answer ? fileButton("copy:" + i, "Copy answer", "Copy") : ""}</div>
- ${m.answer ? `<div class="answer">${esc(m.answer)} ${m.matches?.length ? `<button class="ref" data-match="${i}:0" title="Open source page">1</button>` : ""}</div>` : ""}
+ ${m.parts?.length ? `<div class="answer">${m.parts.map((p, n) => `<div>${esc(p.text)} <button class="ref" data-match="${i}:${n}">${n + 1}</button></div>`).join("")}<strong>${esc(m.derived || "")}</strong>${m.trace.unmatched.map((q) => "<p>No matching passage for “" + esc(q) + "”.</p>").join("")}</div>` : m.answer ? `<div class="answer">${esc(m.answer)} ${m.matches?.length ? `<button class="ref" data-match="${i}:0" title="Open source page">1</button>` : ""}</div>` : ""}
  ${m.pending ? `<p class="pending" aria-live="polite"><i></i><span>${esc(m.status)}</span></p>` : ""}
  ${m.matches?.length ? `<div class="evidence"><div class="overline">Source passages · ${esc(m.method)}</div>${m.matches.map((s, n) => sourceCard(s, n, i)).join("")}</div>` : ""}</article>`,
       )
@@ -435,6 +435,17 @@ function finish(answer = "", cancelled = false) {
       (m.matches?.length
         ? focus(m.matches[0], m.question)
         : "I couldn’t find a relevant passage. Try a different question or add a document that covers this topic.");
+  if (m.parts?.length) {
+    m.answer = [
+      ...m.parts.map((p) => p.text),
+      m.derived,
+      ...m.trace.unmatched.map((q) => "No matching passage for “" + q + "”."),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    if (m.parts.length > 1)
+      m.label = m.trace.accepted ? "FLAN-T5 + sources" : "Source comparison";
+  }
   render();
   save("chats", chats);
 }
@@ -492,7 +503,15 @@ function ask(question) {
         job.status = data.message;
         $(".pending span").textContent = data.message;
       }
-      if (data.done) finish(data.answer);
+      if (data.error) return fallback();
+      if (data.done) {
+        Object.assign(job, {
+          trace: data.trace,
+          parts: data.parts,
+          derived: data.derived,
+        });
+        finish(data.answer);
+      }
     };
     worker.postMessage({ base, chunks, query, generate: ai });
   } catch {
