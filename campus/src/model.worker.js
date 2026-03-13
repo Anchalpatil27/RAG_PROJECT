@@ -85,6 +85,7 @@ async function evaluate(index) {
 async function run({ base, chunks, query, generate, mode = "chat" }) {
   env.localModelPath = base + "models/";
   env.backends.onnx.wasm.wasmPaths = base + "runtime/";
+  const start = now();
   let dense = true,
     encoded = chunks;
   try {
@@ -93,6 +94,7 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
     dense = false;
   }
   const index = buildIndex(encoded);
+  const indexed = now();
   if (mode === "evaluate") {
     if (!dense)
       throw Error(
@@ -109,13 +111,22 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
     } catch {
       dense = false;
     }
+  const stamp = now();
   const results = queries.map((q, i) => ({
     ...search(index, q, vecs[i]),
     query: q,
   }));
   const { matches, count } = combine(results, query);
   const method = dense ? "Semantic + BM25" : "BM25 fallback";
+  const times = {
+    "Passage index": indexed - start,
+    "Query embedding": stamp - indexed,
+  };
+  for (const r of results)
+    for (const [k, v] of Object.entries(r.timings))
+      times[k] = (times[k] || 0) + v;
   const trace = {
+    times,
     query,
     dimensions: vecs[0]?.length || 0,
     size: chunks.length,
@@ -123,6 +134,8 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
   };
   self.postMessage({ matches, method });
   const parts = [];
+  const before = now();
+  let validation = 0;
   for (const [i, m] of matches.slice(0, count).entries()) {
     const source = focus(m, m.facet);
     let text = "";
@@ -134,6 +147,7 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
             "\n\nAnswer this question from the passage above: " +
             m.facet,
         );
+        const check = now();
         text = grounded(draft, source);
         const nums = source.match(/\d[\d,]*/g) || [];
         if (nums.length > 1 && !nums.every((n) => text.includes(n))) text = "";
@@ -141,15 +155,19 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
           !source.toLowerCase().includes(text.toLowerCase().replace(/[.]$/, ""))
         )
           text = "";
+        validation += now() - check;
       } catch {
         generate = false;
       }
     parts.push({ text: text || evidence(m, m.facet), generated: !!text });
   }
+  times["Generation"] = Math.max(0, now() - before - validation);
+  times["Grounding checks"] = validation;
   const derived = comparison(
     matches.slice(0, count).map((m) => focus(m, m.facet)),
     query,
   );
+  trace.total = now() - start;
   trace.accepted = parts.filter((p) => p.generated).length;
   trace.unmatched = results
     .slice(1)

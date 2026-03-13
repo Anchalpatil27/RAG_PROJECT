@@ -28,6 +28,7 @@ function order(rows, key, rank) {
     .forEach((row, i) => (row[rank] = i + 1));
 }
 export function search(index, question, vector) {
+  const start = performance.now();
   const { rows, df, avg } = index,
     keys = terms(question);
   const idf = keys.map((t) =>
@@ -49,12 +50,14 @@ export function search(index, question, vector) {
     return { i, bm25, coverage: hits / (keys.length || 1), semantic: 0 };
   });
   order(scores, "bm25", "wordRank");
+  const lexical = performance.now();
   if (vector) {
     for (const s of scores)
       if (rows[s.i].chunk.vector)
         s.semantic = dot(rows[s.i].chunk.vector, vector);
     order(scores, "semantic", "vectorRank");
   }
+  const dense = performance.now();
   for (const r of scores) {
     // Weighted reciprocal rank fusion. Small k gives the top ranks more influence in a small corpus.
     r.rrf =
@@ -77,6 +80,11 @@ export function search(index, question, vector) {
   return {
     matches: eligible.slice(0, 3).map(unpack),
     candidates: top.slice(0, 5),
+    timings: {
+      BM25: lexical - start,
+      Cosine: dense - lexical,
+      Fusion: performance.now() - dense,
+    },
   };
 }
 
