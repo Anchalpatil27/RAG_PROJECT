@@ -130,7 +130,15 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
     query,
     dimensions: vecs[0]?.length || 0,
     size: chunks.length,
-    facets: [],
+    facets: results.map((r) => ({
+      query: r.query,
+      candidates: r.candidates.map((c) => ({
+        ...c,
+        doc: chunks[c.i].doc,
+        page: chunks[c.i].page,
+        excerpt: chunks[c.i].text.slice(0, 80),
+      })),
+    })),
   };
   self.postMessage({ matches, method });
   const parts = [];

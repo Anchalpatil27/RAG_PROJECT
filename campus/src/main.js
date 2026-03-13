@@ -717,7 +717,14 @@ document.addEventListener("click", async (e) => {
         stopModel();
         docs = docs.filter((d) => d.id !== k);
         chats = chats.filter(
-          (c) => !c.messages.some((m) => m.matches?.some((s) => s.doc === k)),
+          (c) =>
+            !c.messages.some(
+              (m) =>
+                m.matches?.some((s) => s.doc === k) ||
+                m.trace?.facets.some((f) =>
+                  f.candidates.some((x) => x.doc === k),
+                ),
+            ),
         );
         if (scope === k) {
           scope = "all";
