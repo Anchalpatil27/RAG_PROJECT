@@ -89,3 +89,46 @@ export function splitQuery(question) {
     .filter((x) => terms(x).length);
   return parts.length > 1 ? parts.slice(0, 3) : [question];
 }
+export function combine(results, question) {
+  const picks = [];
+  const whole = results[0].matches;
+  const add = (item, q, facet = false) => {
+    if (
+      !item ||
+      picks.some(
+        (p) =>
+          p.i === item.i && (!facet || focus(item, p.facet) === focus(item, q)),
+      )
+    )
+      return;
+    picks.push({ ...item, facet: q });
+  };
+  if (results.length > 1)
+    for (const r of results.slice(1)) add(r.matches[0], r.query, true);
+  if (!picks.length) add(whole[0], question);
+  if (
+    picks.length < 2 &&
+    /\b(compare|both|across|different|contrast|together|differences?)\b/i.test(
+      question,
+    )
+  ) {
+    add(
+      whole.find((r) => r.doc !== picks[0]?.doc),
+      question,
+    );
+  }
+  const count = picks.length;
+  for (const r of whole) if (picks.length < 3) add(r, question);
+  return { matches: picks, count };
+}
+export function evidence(chunk, question) {
+  const source = focus(chunk, question);
+  const parts = source.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  if (parts.length <= 1 || source.length < 150) return source;
+  const keys = terms(question);
+  const best = parts.map(
+    (p) => terms(p).filter((t) => keys.includes(t)).length,
+  );
+  const i = best.indexOf(Math.max(...best));
+  return parts.slice(i, i + 2).join(" ");
+}
