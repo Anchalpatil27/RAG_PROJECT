@@ -132,3 +132,35 @@ export function evidence(chunk, question) {
   const i = best.indexOf(Math.max(...best));
   return parts.slice(i, i + 2).join(" ");
 }
+// Only compare explicit, compatible recurring amounts. No conversions or guessed units.
+export function comparison(texts, query) {
+  if (
+    texts.length !== 2 ||
+    !/\b(total|combined|difference|more|less|cheaper|compare|together)\b/i.test(
+      query,
+    )
+  )
+    return "";
+  const amounts = texts.map((t) => [
+    ...t.matchAll(
+      /(?<![\d.])([0-9][\d,]*(?:\.\d+)?)\s+(?:per|a)\s+(year|month|semester|week)\b/gi,
+    ),
+  ]);
+  if (amounts.some((a) => a.length !== 1)) return "";
+  const [[a], [b]] = amounts;
+  if (
+    a[2].toLowerCase() !== b[2].toLowerCase() ||
+    texts.some((t) => /[$₹€£]|\b(?:USD|GBP|INR|EUR)\b/i.test(t))
+  )
+    return "";
+  const x = Number(a[1].replaceAll(",", "")),
+    y = Number(b[1].replaceAll(",", ""));
+  const sum = /total|combined|together/i.test(query);
+  return (
+    (sum ? "Combined amount: " : "Absolute difference: ") +
+    (sum ? x + y : Math.abs(x - y)).toLocaleString("en-US") +
+    " per " +
+    a[2] +
+    "."
+  );
+}
