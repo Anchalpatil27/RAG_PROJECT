@@ -8,6 +8,7 @@ import {
   evidence,
   splitQuery,
 } from "./hybrid.js";
+import { benchmark } from "./benchmark.js";
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.backends.onnx.wasm.numThreads = 1;
@@ -54,6 +55,33 @@ async function generateText(prompt) {
   });
   return result.generated_text;
 }
+async function evaluate(index) {
+  const rows = [];
+  for (const [i, item] of benchmark.entries()) {
+    if (i % 5 === 0)
+      status("Testing questions · " + (i + 1) + " / " + benchmark.length);
+    const start = now();
+    const [vec] = await encode([item.query]);
+    const result = search(index, item.query, vec);
+    const ms = now() - start;
+    const baseline = search(index, item.query);
+    const find = (list) =>
+      list.findIndex(
+        (m) =>
+          m.doc === item.doc &&
+          m.page === item.page &&
+          m.text.startsWith(item.heading),
+      ) + 1;
+    rows.push({
+      ...item,
+      ms,
+      rank: find(result.matches),
+      baseline: find(baseline.matches),
+      top: result.matches[0]?.text.slice(0, 95) || "No match",
+    });
+  }
+  self.postMessage({ done: true, rows });
+}
 async function run({ base, chunks, query, generate, mode = "chat" }) {
   env.localModelPath = base + "models/";
   env.backends.onnx.wasm.wasmPaths = base + "runtime/";
@@ -65,6 +93,13 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
     dense = false;
   }
   const index = buildIndex(encoded);
+  if (mode === "evaluate") {
+    if (!dense)
+      throw Error(
+        "The semantic model is unavailable. Download models or reconnect and retry.",
+      );
+    return evaluate(index);
+  }
   const facets = splitQuery(query);
   const queries = facets.length > 1 ? [query, ...facets] : [query];
   let vecs = [];
