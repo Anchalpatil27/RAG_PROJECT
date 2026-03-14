@@ -40,3 +40,49 @@ export function concepts(chunks, limit = 12) {
   }
   return out;
 }
+function selectFact(chunk) {
+  const lines = chunk.lines || [chunk.text];
+  const start =
+    lines[0].length < 38 && lines.length > 1 && !/[.?!]$/.test(lines[0])
+      ? 1
+      : 0;
+  return (
+    lines
+      .slice(start)
+      .join(" ")
+      .split(/(?<=[.!?])\s+/)
+      .find((x) => x.length > 18) || chunk.text
+  );
+}
+export function makeDeck(chunks) {
+  // Select distractors from semantically similar source passages.
+  // Use numbers first for quantitative material, otherwise choose a salient term.
+  const df = new Map();
+  for (const c of chunks)
+    for (const t of keyWords(c.text)) df.set(t, (df.get(t) || 0) + 1);
+  const cards = [];
+  for (const [i, c] of chunks.entries()) {
+    const fact = selectFact(c);
+    const candidates = [
+      ...fact.matchAll(
+        /\b\d+(?:,\d{3})*(?::\d+)?(?:%|\s(?:AM|PM|LPA))?|[\p{L}]{4,}/gu,
+      ),
+    ].filter(([w]) => /^\d/.test(w) || keyWords(w).length);
+    const weight = ([w]) =>
+      /^\d/.test(w)
+        ? 100
+        : (keyWords(c.lines?.[0] || "").includes(keyWords(w)[0]) ? 4 : 0) +
+          Math.min(w.length, 12) * 0.2 +
+          Math.log(1 + (df.get(keyWords(w)[0]) || 0));
+    const chosen = candidates.sort((a, b) => weight(b) - weight(a))[0];
+    if (!chosen) continue;
+    const answer = chosen[0],
+      question =
+        fact.slice(0, chosen.index) +
+        " _____ " +
+        fact.slice(chosen.index + answer.length);
+    if (cards.some((x) => x.question === question)) continue;
+    cards.push({ i, answer, question, fact });
+  }
+  return cards.slice(0,12);
+}
