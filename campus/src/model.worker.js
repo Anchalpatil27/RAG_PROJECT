@@ -8,6 +8,7 @@ import {
   evidence,
   splitQuery,
 } from "./hybrid.js";
+import { makeDeck } from "./study.js";
 import { benchmark } from "./benchmark.js";
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
@@ -82,6 +83,45 @@ async function evaluate(index) {
   }
   self.postMessage({ done: true, rows });
 }
+async function deck(chunks, generate) {
+  const cards = makeDeck(chunks);
+  let count = 0;
+  if (generate) {
+    for (const [i, card] of cards.entries()) {
+      status("Drafting flashcards · " + (i + 1) + " / " + cards.length);
+      try {
+        const prompt =
+          card.fact +
+          '\n\nWrite a question about this passage whose answer is "' +
+          card.answer +
+          '".';
+        const q = (await generateText(prompt)).trim();
+        if (
+          q.length >= 12 &&
+          q.length <= 160 &&
+          q.endsWith("?") &&
+          !q.toLowerCase().includes(card.answer.toLowerCase()) &&
+          q
+            .split(/\s+/)
+            .filter(
+              (w) =>
+                w.length > 4 &&
+                card.fact.toLowerCase().includes(w.toLowerCase()),
+            ).length >= 1
+        ) {
+          const check = await generateText(card.fact + "\n\n" + q);
+          if (check.toLowerCase().includes(card.answer.toLowerCase())) {
+            card.prompt = q;
+            count++;
+          }
+        }
+      } catch {
+        break;
+      }
+    }
+  }
+  self.postMessage({ done: true, cards, count, semantic: !!chunks[0]?.vector });
+}
 async function run({ base, chunks, query, generate, mode = "chat" }) {
   env.localModelPath = base + "models/";
   env.backends.onnx.wasm.wasmPaths = base + "runtime/";
@@ -102,6 +142,7 @@ async function run({ base, chunks, query, generate, mode = "chat" }) {
       );
     return evaluate(index);
   }
+  if (mode === "study") return deck(encoded, generate);
   const facets = splitQuery(query);
   const queries = facets.length > 1 ? [query, ...facets] : [query];
   let vecs = [];
