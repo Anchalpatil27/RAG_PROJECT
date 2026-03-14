@@ -1,3 +1,4 @@
+import { concepts } from "./study.js";
 import { metrics, benchmark } from "./benchmark.js";
 let results;
 const $ = (s) => document.querySelector(s);
@@ -61,6 +62,80 @@ export function workspace({
       }
     };
     worker.postMessage({ mode, chunks: list, base, generate: ai });
+  }
+  function graph() {
+    const topics = concepts(chunks, 24);
+    show(
+      "Knowledge Graph",
+      '<p>Explore shared terms. Each line connects a topic to a document containing it.</p><div class="tags">' +
+        topics.map((t, i) => button("topic" + i, esc(t.term))).join("") +
+        '</div><div id="links"></div>',
+    );
+    function select(t, i) {
+      document
+        .querySelectorAll(".tags button")
+        .forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+      const ids = [...t.docs],
+        height = ids.length * 50 + 20;
+      $("#links").innerHTML =
+        '<svg class="map" role="img" aria-label="Documents mentioning ' +
+        esc(t.term) +
+        '" viewBox="0 0 460 ' +
+        height +
+        '">' +
+        ids
+          .map((id, j) => {
+            const y = j * 50 + 35;
+            return (
+              '<path d="M125 ' +
+              height / 2 +
+              " C230 " +
+              height / 2 +
+              " 190 " +
+              y +
+              " 255 " +
+              y +
+              '" stroke="currentColor" fill="none"/><rect x="242" y="' +
+              (y - 18) +
+              '" width="212" height="36" rx="12"/><text x="348" y="' +
+              (y + 5) +
+              '">' +
+              esc(doc(id).name.slice(0, 24)) +
+              "</text>"
+            );
+          })
+          .join("") +
+        '<rect x="6" y="' +
+        (height / 2 - 20) +
+        '" width="158" height="40" rx="16"/><text x="85" y="' +
+        (height / 2 + 5) +
+        '">' +
+        esc(t.term.slice(0, 18)) +
+        "</text></svg><h3>" +
+        t.ids.length +
+        " passages in " +
+        ids.length +
+        " files</h3>" +
+        t.ids
+          .map(
+            (j) =>
+              '<button class="row" data-source="' +
+              j +
+              '"><b>' +
+              label(chunks[j]) +
+              "</b>" +
+              esc(chunks[j].text) +
+              "</button>",
+          )
+          .join("");
+      $("#links").onclick = (e) => {
+        const b = e.target.closest("[data-source]");
+        if (b) open(chunks[b.dataset.source]);
+      };
+    }
+    topics.forEach((t, i) => ($("#topic" + i).onclick = () => select(t, i)));
+    if (topics.length) select(topics[0], 0);
+    else $("#links").textContent = "Add documents with searchable text.";
   }
   function lab(inspect) {
     show(
@@ -234,5 +309,6 @@ export function workspace({
     $("#miss").onchange = filter;
     filter();
   }
-  lab(cmd === "trace");
+  if (cmd === "graph") graph();
+  else lab(cmd === "trace");
 }
