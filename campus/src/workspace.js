@@ -137,6 +137,126 @@ export function workspace({
     if (topics.length) select(topics[0], 0);
     else $("#links").textContent = "Add documents with searchable text.";
   }
+  function study() {
+    show(
+      "Study Studio",
+      "<p>Practice with up to 12 source-backed flashcards or take a quiz. " +
+        (ai
+          ? "FLAN-T5 drafts prompts. Check each answer against its passage."
+          : "Generation is off. Practice with missing words from the text.") +
+        '</p><div class="tools"><select id="book" aria-label="Study material"><option value="all">All documents</option>' +
+        docs
+          .map(
+            (d) => '<option value="' + d.id + '">' + esc(d.name) + "</option>",
+          )
+          .join("") +
+        "</select>" +
+        button("deck", "Create study set", true) +
+        "</div>",
+    );
+    $("#book").value = scope;
+    $("#deck").onclick = () => {
+      const id = $("#book").value,
+        list = chunks.filter((c) => id === "all" || id === c.doc);
+      run("study", list, ({ cards, count, semantic }) => {
+        if (!cards.length)
+          return show(
+            "Study Studio",
+            "No study material found. Try a longer document.",
+          );
+        let index = 0,
+          score = 0,
+          quiz = false;
+        function draw(reveal = false, choice) {
+          const card = cards[index],
+            source = list[card.i];
+          const options = [...card.choices];
+          for (let i = options.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [options[i], options[j]] = [options[j], options[i]];
+          }
+          const correct =
+            choice?.trim().toLowerCase() === card.answer.toLowerCase();
+          if (reveal && quiz && correct) score++;
+          show(
+            "Study Studio",
+            '<div class="tools">' +
+              button("cards", "Flashcards", !quiz) +
+              button("quiz", "Quiz", quiz) +
+              button("reset", "New set") +
+              "</div><p>" +
+              (index + 1) +
+              " of " +
+              cards.length +
+              " · " +
+              (quiz ? score + " correct · " : "") +
+              (semantic ? "MiniLM choices · " : "") +
+              count +
+              ' AI prompts</p><div class="cardFace">' +
+              esc(card.prompt || card.question) +
+              "</div>" +
+              (reveal
+                ? "<h3>" +
+                  (quiz ? (correct ? "Correct · " : "Answer · ") : "") +
+                  esc(card.answer) +
+                  "</h3><p>" +
+                  esc(card.fact) +
+                  '</p><div class="tools">' +
+                  button("source", label(source)) +
+                  button(
+                    "advance",
+                    index + 1 === cards.length ? "Finish" : "Next",
+                    true,
+                  ) +
+                  "</div>"
+                : !quiz
+                  ? button("flip", "Reveal answer", true)
+                  : options.length === 1
+                    ? '<input id="guess" aria-label="Your answer">' +
+                      button("check", "Check answer", true)
+                    : '<div class="tags">' +
+                      options
+                        .map((o, j) => button("opt" + j, esc(o)))
+                        .join("") +
+                      "</div>"),
+          );
+          $("#reset").onclick = study;
+          for (const mode of ["cards", "quiz"])
+            $("#" + mode).onclick = () => {
+              quiz = mode === "quiz";
+              index = score = 0;
+              draw();
+            };
+          if (reveal) {
+            $("#source").onclick = () => open(source);
+            $("#advance").onclick = () => {
+              if (++index < cards.length) return draw();
+              show(
+                "Study Studio",
+                '<div class="cardFace">' +
+                  (quiz
+                    ? score + " / " + cards.length + " correct"
+                    : cards.length + " cards reviewed") +
+                  "</div>" +
+                  button("again", "Practice again", true),
+              );
+              $("#again").onclick = () => {
+                index = score = 0;
+                draw();
+              };
+            };
+          } else if (!quiz) $("#flip").onclick = () => draw(true);
+          else if (options.length === 1)
+            $("#check").onclick = () => draw(true, $("#guess").value);
+          else
+            options.forEach(
+              (o, j) => ($("#opt" + j).onclick = () => draw(true, o)),
+            );
+        }
+        draw();
+      });
+    };
+  }
   function lab(inspect) {
     show(
       "RAG Lab",
@@ -310,5 +430,6 @@ export function workspace({
     filter();
   }
   if (cmd === "graph") graph();
+  else if (cmd === "study") study();
   else lab(cmd === "trace");
 }
