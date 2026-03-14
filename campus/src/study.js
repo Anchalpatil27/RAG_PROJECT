@@ -84,5 +84,28 @@ export function makeDeck(chunks) {
     if (cards.some((x) => x.question === question)) continue;
     cards.push({ i, answer, question, fact });
   }
-  return cards.slice(0,12);
+  return cards.slice(0, 12).map((card) => {
+    const v = chunks[card.i].vector;
+    const others = cards
+      .filter(
+        (c) =>
+          c !== card &&
+          !card.fact.toLowerCase().includes(c.answer.toLowerCase()),
+      )
+      .map((c) => ({
+        answer: c.answer,
+        similarity:
+          (v ? dot(v, chunks[c.i].vector) : 0) +
+          Number(/^\d/.test(c.answer) === /^\d/.test(card.answer)) * 2,
+      }))
+      .sort((a, b) => b.similarity - a.similarity);
+    const choices = [card.answer];
+    for (const c of others)
+      if (
+        choices.length < 4 &&
+        !choices.some((x) => x.toLowerCase() === c.answer.toLowerCase())
+      )
+        choices.push(c.answer);
+    return { ...card, choices };
+  });
 }
