@@ -1,4 +1,5 @@
 import { readFile } from "./import.js";
+import { offline, register } from "./offline.js";
 import "./style.css";
 import { openDB } from "idb";
 import {
@@ -317,6 +318,7 @@ function settings() {
  <h3>Local data</h3><p>${storage ? "Uploads and conversations are stored in this browser until you remove them." : "Browser storage unavailable. This session is temporary."}</p>
  <button class="quiet" data-act="clear">Clear chat history</button>`,
   );
+  offline($(".modalBody"));
   $("#useAi").onchange = async (e) => {
     ai = e.target.checked;
     await save("ai", ai);
@@ -427,6 +429,7 @@ async function init() {
   ];
   if (samples.some((s) => s.status === "rejected"))
     notify("Some sample PDFs could not load. Reload or add your own.");
+  register();
   ready = true;
   sidebarRefresh();
 }
