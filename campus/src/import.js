@@ -1,3 +1,5 @@
+import { passages } from "./search.js";
+import { parse } from "./pdf.js";
 export function scanner(progress) {
   let worker;
   const path = new URL("./runtime/ocr/", document.baseURI).href;
@@ -54,4 +56,48 @@ export function scanner(progress) {
     },
     close: () => worker?.terminate(),
   };
+}
+export async function readFile(file, bytes, progress) {
+  const type = file.name.split(".").pop().toLowerCase();
+  const ocr = scanner(progress);
+  try {
+    if (type === "pdf") return await parse(bytes, false, ocr);
+    let pages;
+    if (["jpg", "jpeg", "png", "webp"].includes(type)) {
+      progress("Reading image with English OCR…");
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (bitmap.width * bitmap.height > 16000000)
+          throw Error("Choose an image under 16 megapixels.");
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext("2d").drawImage(bitmap, 0, 0);
+        pages = [(await ocr.read(canvas)).map((r) => r.text).join("\n")];
+      } finally {
+        bitmap.close();
+      }
+    } else if (["md", "txt"].includes(type))
+      pages = [new TextDecoder().decode(bytes)];
+    else throw Error("Choose a supported document or image.");
+    if (pages.reduce((n, p) => n + p.length, 0) > 288000)
+      throw Error("Split this document into shorter files.");
+    pages = pages.join("\n").match(/[\s\S]{1,2400}(?:\s|$)|[\s\S]{1,2400}/g) || [];
+    if (pages.length > 120)
+      throw Error("Split this document into shorter files.");
+    const chunks = pages.flatMap((p, i) =>
+      passages(
+        p
+          .split(/\n/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((text, j) => ({ text, box: [0, -40 * j, 1, 12] })),
+        i + 1,
+      ),
+    );
+    if (!chunks.length) throw Error("No readable text found.");
+    return { pages: pages.length, chunks, type };
+  } finally {
+    await ocr.close();
+  }
 }
