@@ -71,6 +71,11 @@ try {
       await page.screenshot({ path: process.env.SHOTS + "/" + name + ".png" });
   };
   await shot("home");
+  console.log(
+    await page.innerText("#sources"),
+    await page.innerText("#notice"),
+  );
+  assert.equal(await page.locator("#sources .doc").count(), 3);
   await page.setViewportSize({ width: 390, height: 844 });
   await shot("mobile");
   await page.setViewportSize({ width: 1440, height: 920 });
@@ -186,6 +191,7 @@ try {
   console.log(
     "Mobile, custom PDFs, highlights, scope, history, deletion and errors passed.",
   );
+  await (await import("./features.mjs")).testFeatures(page, ask, shot);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
