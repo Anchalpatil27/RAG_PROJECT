@@ -1,3 +1,4 @@
+import { readFile } from "./import.js";
 import "./style.css";
 import { openDB } from "idb";
 import {
@@ -136,12 +137,12 @@ ${newButton}
 <nav><button data-act="library">${icon("Library", 19)} Document library <span class="count" id="docCount">0</span></button>
 <button data-act="history">${icon("History", 19)} Chat history</button></nav>
 <div class="scroll"><section><div class="overline">Documents</div><div id="sources"></div>
-<button class="upload" data-act="upload">${icon("CloudUpload", 19)} Upload PDFs</button></section>
+<button class="upload" data-act="upload">${icon("CloudUpload", 19)} Upload files</button></section>
 <section id="recent"></section></div>
 <div class="asideEnd"><button data-act="settings">${icon("Settings2")} Settings</button>
 <button data-act="about">${icon("Info")} About CampusIQ</button></div></aside>`;
 const composer = `<form id="composer"><textarea rows="2" id="ask" autocomplete="off" placeholder="Ask a question about your documents..." maxlength="650" aria-label="Ask a question"></textarea>
-<div class="formControls"><div class="inline">${fileButton("upload", "Attach PDFs", "Paperclip")}
+<div class="formControls"><div class="inline">${fileButton("upload", "Attach files", "Paperclip")}
 <span class="divider"></span><label class="scope">${icon("BookOpen", 17)}<span id="scopeText">All documents</span>${icon("ChevronDown", 14)}<select id="scope" aria-label="Search in"></select></label></div>
 <button class="send" type="submit" aria-label="Send question">${icon("ArrowUp", 22)}</button></div></form>`;
 $("#app").innerHTML =
@@ -150,7 +151,7 @@ $("#app").innerHTML =
 <div class="inline">${fileButton("theme", "Switch theme", "Moon")}<span class="divider"></span><button id="privacy" data-act="about">${icon("ShieldCheck", 17)}<span>Private workspace</span></button></div></header>
 <div id="stage"><div id="feed"></div><div id="entry">${composer}<div id="suggestions"></div></div>
 <footer>CampusIQ can make mistakes. Check the cited pages for important details.</footer></div>
-</main><input hidden id="files" type="file" accept=".pdf,application/pdf" multiple>
+</main><input hidden id="files" type="file" accept=".pdf,.docx,.pptx,.md,.txt,.jpg,.jpeg,.png,.webp" multiple>
 <dialog id="modal"></dialog><div role="status" id="notice" hidden></div>`;
 const modal = $("#modal");
 document.querySelector("#composer [data-act=upload]").type = "button";
@@ -207,7 +208,7 @@ function suggestions() {
               .join(" ");
             const question =
               chunk.lines[0].length <= 46
-                ? "What does the PDF say about " +
+                ? "What does the document say about " +
                   chunk.lines[0].replace(/[:.?]+$/, "") +
                   "?"
                 : "Find this passage: " + topic;
@@ -282,8 +283,8 @@ function popup(title, content, css = "") {
 function library() {
   popup(
     "Document library",
-    `<p>Open a PDF to preview it or ask a question. Sample documents contain illustrative policies.</p><div class="libraryList">${docs.map((d) => docBtn(d, true)).join("")}</div>
- <button class="upload drop" data-act="upload">${icon("FileUp", 21)} Upload or drop PDFs here</button><p class="fine">Text PDFs only · 15 MB and 120 pages per file. Files stay in this browser.</p>`,
+    `<p>Open a file to preview it or ask a question. Sample documents contain illustrative policies.</p><div class="libraryList">${docs.map((d) => docBtn(d, true)).join("")}</div>
+ <button class="upload drop" data-act="upload">${icon("FileUp", 21)} Upload or drop files here</button><p class="fine">PDF, DOCX, PPTX, TXT, Markdown, PNG, JPG or WebP · 15 MB per file · 120 pages including up to 12 scanned pages. English OCR. Files stay in this browser.</p>`,
   );
 }
 function historyView() {
@@ -338,7 +339,7 @@ async function preview(doc, page = 1, match = null) {
   popup(
     doc.name,
     `<div class="pdfbar"><button class="square" id="back" aria-label="Previous page" ${page === 1 ? "disabled" : ""}>${icon("ChevronLeft")}</button> Page ${page} of ${doc.pages} <button class="square" id="next" aria-label="Next page" ${page === doc.pages ? "disabled" : ""}>${icon("ChevronRight")}</button>
- <button class="quiet" id="choose">${icon("MessagesSquare", 16)} Ask this PDF</button></div>
+ <button class="quiet" id="choose">${icon("MessagesSquare", 16)} Ask this file</button></div>
  <div class="paper"><canvas aria-label="PDF page ${page}"></canvas></div>
  ${match ? `<button id="excerpt" class="quote">Matched passage · p. ${match.page}<br>${esc(match.text)}</button>` : ""}`,
     "preview",
@@ -356,6 +357,24 @@ async function preview(doc, page = 1, match = null) {
     $("#ask").focus();
   };
   try {
+    if (doc.type) {
+      $(".paper").innerHTML =
+        '<div class="reading">' +
+        doc.chunks
+          .filter((c) => c.page === page)
+          .map(
+            (c) =>
+              '<p class="' +
+              (match?.page === page && c.text === match.text ? "marked" : "") +
+              '">' +
+              esc(c.text) +
+              "</p>",
+          )
+          .join("") +
+        "</div>";
+      $(".marked")?.scrollIntoView({ block: "center" });
+      return;
+    }
     const canvas = $("canvas");
     await paint(canvas, doc, page, match);
     if (match?.page === page && current === previewId && $(".paper")) {
@@ -460,7 +479,7 @@ function ask(question) {
   const chunks = docs
     .filter((d) => scope === "all" || scope === d.id)
     .flatMap((d) => d.chunks.map((c) => ({ ...c, doc: d.id })));
-  if (!chunks.length) return notify("Upload a PDF to begin.");
+  if (!chunks.length) return notify("Upload a file to begin.");
   const c = chat() || { id: id(), messages: [] };
   chats = [c, ...chats.filter((v) => v !== c)];
   active = c.id;
@@ -528,12 +547,10 @@ async function upload(files) {
   let count = 0;
   for (const file of files) {
     try {
-      if (!file.name.toLowerCase().endsWith(".pdf"))
-        throw Error("Choose a PDF file.");
       if (!file.size || file.size > 15 * 1024 ** 2)
-        throw Error("Select a non-empty PDF under 15 MB.");
+        throw Error("Select a non-empty file under 15 MB.");
       if (docs.length >= 15)
-        throw Error("Remove an uploaded PDF to make space.");
+        throw Error("Remove an uploaded file to make space.");
       notify("Reading " + file.name + "…");
       const bytes = await file.arrayBuffer();
       const hash = Array.from(
@@ -542,13 +559,20 @@ async function upload(files) {
       ).join("");
       if (docs.some((d) => d.id === hash))
         throw Error("Already in the library.");
-      const data = await parse(bytes);
+      const data = await readFile(file, bytes, notify);
+      if (data.chunks.length > 700)
+        throw Error("Split this document into smaller files.");
       if (
         docs.reduce((n, d) => n + d.chunks.length, 0) + data.chunks.length >
         1200
       )
-        throw Error("Too many passages. Remove another PDF first.");
-      docs.push({ id: hash, name: file.name.slice(0, -4), bytes, ...data });
+        throw Error("Too many passages. Remove another file first.");
+      docs.push({
+        id: hash,
+        name: file.name.replace(/\.[^.]+$/, ""),
+        bytes,
+        ...data,
+      });
       count++;
     } catch (e) {
       errors.push(
@@ -585,7 +609,7 @@ async function upload(files) {
     modal.close();
     $("#ask").focus();
   }
-  notify(count + " PDF" + (count === 1 ? "" : "s") + " added");
+  notify(count + " file" + (count === 1 ? "" : "s") + " added");
 }
 function confirmation(title, body, action) {
   popup(
