@@ -14,12 +14,13 @@ function open(bytes) {
     maxImageSize: 16000000,
   }).promise;
 }
-export async function parse(bytes, example = false) {
+export async function parse(bytes, example = false, ocr) {
   const pdf = await open(bytes);
   try {
     if (pdf.numPages > 120)
       throw Error("Choose a shorter PDF (120 pages maximum).");
     const chunks = [];
+    let scans = 0;
     for (let i = 1; i <= pdf.numPages; i++) {
       const pg = await pdf.getPage(i);
       const { items } = await pg.getTextContent();
@@ -37,6 +38,11 @@ export async function parse(bytes, example = false) {
             box: [x, y, item.width, Math.abs(item.height) || 12],
           });
       }
+      if (!rows.length && ocr) {
+        if (++scans > 12)
+          throw Error("Split this file into at most 12 scanned pages.");
+        rows.push(...(await ocr.page(pg, i)));
+      }
       chunks.push(...passages(rows, i, example));
       pg.cleanup();
       if (chunks.length > 700)
@@ -44,8 +50,7 @@ export async function parse(bytes, example = false) {
           "This document has too much text. Split it into smaller PDFs.",
         );
     }
-    if (!chunks.length)
-      throw Error("No selectable text found. Scanned PDFs need OCR first.");
+    if (!chunks.length) throw Error("No readable text found.");
     return { pages: pdf.numPages, chunks };
   } finally {
     await pdf.destroy();
