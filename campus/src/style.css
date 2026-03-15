@@ -1018,3 +1018,134 @@ canvas {
     font-size: 10px;
   }
 }
+nav button {
+  padding-block: 8px;
+}
+nav {
+  padding-bottom: 11px;
+}
+dialog.workspace {
+  width: min(760px, 95vw);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tools,
+.tags,
+.inspect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.inspect {
+  color: var(--accent);
+  font-size: 13px;
+}
+.workspace select,
+.workspace input:not([type="checkbox"]) {
+  padding: 10px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--field);
+  border-radius: 10px;
+  max-width: 100%;
+}
+.workspace .quiet,
+.tags button {
+  max-width: 100%;
+  white-space: normal;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.row,
+.stage {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  border-top: 1px solid var(--line);
+  padding: 12px;
+  color: var(--sub);
+  justify-content: stretch;
+  min-width: 0;
+}
+.row b,
+.scores strong {
+  color: var(--ink);
+}
+.row summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+.stage {
+  grid-template-columns: 1.3fr 1fr 1fr;
+  align-items: center;
+}
+.stage meter {
+  width: 100%;
+}
+.workspace [aria-pressed="true"],
+.workspace button.row:hover,
+.stage:hover,
+.marked {
+  background: var(--soft);
+  color: var(--accent);
+}
+.map {
+  width: 100%;
+  max-width: 480px;
+  margin: 15px auto;
+  display: block;
+  color: var(--accent);
+}
+.map rect {
+  fill: var(--soft);
+}
+.map text {
+  fill: var(--accent);
+  text-anchor: middle;
+  font-weight: 600;
+  font-size: 14px;
+}
+.scores {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 12px;
+  color: var(--accent);
+  padding: 18px;
+  background: var(--side);
+  border-radius: 14px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.cardFace {
+  padding: 32px 24px;
+  background: var(--soft);
+  border-radius: 16px;
+  font: 600 19px/1.6 Jakarta;
+  margin: 16px 0;
+}
+.reading {
+  background: var(--field);
+  padding: 20px;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.reading p {
+  padding: 8px;
+}
+.answer > div + div {
+  margin-top: 12px;
+}
+@media (max-height: 640px) {
+  aside {
+    overflow-y: auto;
+  }
+  .scroll {
+    min-height: 150px;
+  }
+}

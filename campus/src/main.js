@@ -1,9 +1,13 @@
 import { readFile } from "./import.js";
+import { workspace } from "./workspace.js";
 import { offline, register } from "./offline.js";
 import "./style.css";
 import { openDB } from "idb";
 import {
   createElement,
+  Network,
+  ChartNoAxesCombined,
+  Layers,
   Plus,
   BookOpen,
   MessagesSquare,
@@ -38,6 +42,9 @@ import {
 import { parse, paint } from "./pdf.js";
 import { rank, focus, followUp } from "./search.js";
 const icons = {
+  Network,
+  ChartNoAxesCombined,
+  Layers,
   Plus,
   BookOpen,
   MessagesSquare,
@@ -136,7 +143,9 @@ const newButton = `<button class="primary new" data-act="new">${icon("Plus", 20)
 const sidebar = `<aside><div class="brand"><button class="wordmark" data-act="new"><img src="./logo.svg" alt="">Campus<span>IQ</span></button>${fileButton("panel", "Close sidebar", "PanelLeft", "closePanel")}</div>
 ${newButton}
 <nav><button data-act="library">${icon("Library", 19)} Document library <span class="count" id="docCount">0</span></button>
-<button data-act="history">${icon("History", 19)} Chat history</button></nav>
+<button data-act="history">${icon("History", 19)} Chat history</button><button data-act="study">${icon("Layers")} Study Studio</button>
+<button data-act="graph">${icon("Network")} Knowledge Graph</button>
+<button data-act="lab">${icon("ChartNoAxesCombined")} RAG Lab</button></nav>
 <div class="scroll"><section><div class="overline">Documents</div><div id="sources"></div>
 <button class="upload" data-act="upload">${icon("CloudUpload", 19)} Upload files</button></section>
 <section id="recent"></section></div>
@@ -235,7 +244,7 @@ function messages() {
  ${m.answer ? fileButton("copy:" + i, "Copy answer", "Copy") : ""}</div>
  ${m.parts?.length ? `<div class="answer">${m.parts.map((p, n) => `<div>${esc(p.text)} <button class="ref" data-match="${i}:${n}">${n + 1}</button></div>`).join("")}<strong>${esc(m.derived || "")}</strong>${m.trace.unmatched.map((q) => "<p>No matching passage for “" + esc(q) + "”.</p>").join("")}</div>` : m.answer ? `<div class="answer">${esc(m.answer)} ${m.matches?.length ? `<button class="ref" data-match="${i}:0" title="Open source page">1</button>` : ""}</div>` : ""}
  ${m.pending ? `<p class="pending" aria-live="polite"><i></i><span>${esc(m.status)}</span></p>` : ""}
- ${m.matches?.length ? `<div class="evidence"><div class="overline">Source passages · ${esc(m.method)}</div>${m.matches.map((s, n) => sourceCard(s, n, i)).join("")}</div>` : ""}</article>`,
+ ${m.matches?.length ? `<div class="evidence"><div class="overline">Source passages · ${esc(m.method)}</div>${m.matches.map((s, n) => sourceCard(s, n, i)).join("")}</div>` : ""}${m.trace ? `<button class="inspect" data-act="trace:${i}">${icon("ChartNoAxesCombined", 16)} Inspect pipeline · ${Math.round(m.trace.total)} ms</button>` : ""}</article>`,
       )
       .join("") +
     "</div>";
@@ -327,9 +336,9 @@ function settings() {
 function about() {
   popup(
     "About CampusIQ",
-    `<p>CampusIQ searches PDF passages, then uses the best match to draft an answer. Open a citation to check the highlighted text on the original page.</p>
- <h3>Private by design</h3><p>PDFs, questions, and generated answers stay on this device. Model files load from this site. Anyone using this browser profile can see saved chats. Remove private files on shared devices.</p>
- <h3>What does a match mean?</h3><p>A match score combines semantic similarity and keyword overlap. It ranks passages, not the accuracy of an answer. If the model is unavailable, CampusIQ can still search for keywords and quote source text.</p>
+    `<p>CampusIQ 2.0 combines BM25 and semantic search to find evidence across documents. Open a citation to check the highlighted text on the original page.</p>
+ <h3>Private by design</h3><p>Files, questions, and generated answers stay on this device. Model files load from this site. Anyone using this browser profile can see saved chats. Remove private files on shared devices.</p>
+ <h3>What does a match mean?</h3><p>A match score combines semantic similarity and keyword overlap. Ranks are fused separately. Match scores do not measure accuracy. If the model is unavailable, CampusIQ can still search for keywords and quote source text.</p>
  <p>Use the three sample PDFs for a demo. They are fictional and do not represent official college policies. Scans, tables and complex layouts may not extract accurately.</p>
  <a class="external" href="https://github.com/Anchalpatil27/RAG_PROJECT" target="_blank" rel="noopener">Project on GitHub ↗</a> · <a class="external" href="./NOTICE.txt" target="_blank" rel="noopener">Model and software credits ↗</a>`,
   );
@@ -717,6 +726,27 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const [cmd, k] = act.split(":");
+  if (["study", "lab", "graph", "trace"].includes(cmd)) {
+    stopModel();
+    return workspace({
+      cmd,
+      trace: chat()?.messages[k]?.trace || chat()?.messages.at(-1)?.trace,
+      docs,
+      scope,
+      base,
+      ai,
+      modal,
+      popup,
+      esc,
+      preview,
+      tryQuery: (q) => {
+        modal.close();
+        scope = "all";
+        active = null;
+        ask(q);
+      },
+    });
+  }
   if (cmd === "preview") return preview(getDoc(k));
   if (act === "history") return historyView();
   if (act === "settings") return settings();
