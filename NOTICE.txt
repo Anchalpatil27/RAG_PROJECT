@@ -1,0 +1,19 @@
+CampusIQ | Browser demo credits
+
+Model weights (Apache License 2.0, see licenses/transformers.txt)
+- Sentence Transformers all-MiniLM-L6-v2, quantized by Xenova:
+  https://huggingface.co/Xenova/all-MiniLM-L6-v2
+- Google FLAN-T5 Small, quantized by Xenova:
+  https://huggingface.co/Xenova/flan-t5-small
+
+Transformers.js and Jinja by Hugging Face (licenses/transformers.txt, licenses/jinja.txt)
+Microsoft ONNX Runtime (licenses/onnxruntime.txt)
+Mozilla PDF.js (licenses/pdfjs-dist.txt). Bundled PDF fonts and CMaps carry
+their own notices in runtime/standard_fonts and runtime/cmaps.
+Lucide icons (licenses/lucide.txt)
+Inter and Plus Jakarta Sans via Fontsource (licenses/inter.txt, licenses/plus-jakarta-sans.txt)
+IndexedDB wrapper by Jake Archibald (licenses/idb.txt)
+Protocol Buffers and FlatBuffers (licenses/protobufjs.txt and licenses/flatbuffers.txt)
+
+The college handbook comes from the original RAG_PROJECT.
+Academic Guide and Student Services are fictional examples for testing.
