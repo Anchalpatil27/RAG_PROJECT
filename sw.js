@@ -1,0 +1,63 @@
+const files=[["./NOTICE.txt",1105],["./campus.svg",4688],["./icon192.png",3791],["./icon512.png",10917],["./index.html",910],["./logo.svg",304],["./manifest.webmanifest",282],["./assets/index-B4JB76ke.css",14285],["./assets/index-C6xHUsg2.js",15829],["./assets/index-DIfFuNUm.js",461173],["./assets/inter-latin-wght-normal-CYcOjjCb.woff2",49084],["./assets/model.worker-CmE33hlX.js",880908],["./assets/ort-wasm-simd-threaded.jsep-B0T3yYHD.wasm",21596019],["./assets/pdf.worker.min-wgc6bjNh.mjs",1078612],["./assets/plus-jakarta-sans-latin-wght-normal-Bt7XTwU7.woff2",27704],["./examples/academic-guide.pdf",3415],["./examples/handbook.pdf",1956],["./examples/student-services.pdf",3504],["./licenses/fflate.txt",1069],["./licenses/flatbuffers.txt",11358],["./licenses/idb.txt",776],["./licenses/inter.txt",4377],["./licenses/jinja.txt",1069],["./licenses/lucide.txt",3208],["./licenses/onnxruntime.txt",1073],["./licenses/pdfjs-dist.txt",10174],["./licenses/plus-jakarta-sans.txt",4402],["./licenses/protobufjs.txt",1937],["./licenses/tesseract.js-core.txt",11358],["./licenses/tesseract.js.txt",11357],["./licenses/transformers.txt",11358],["./runtime/ort-wasm-simd-threaded.jsep.mjs",44484],["./runtime/ort-wasm-simd-threaded.jsep.wasm",21596019],["./runtime/ort-wasm-simd-threaded.mjs",20856],["./runtime/ort-wasm-simd-threaded.wasm",11133407],["./runtime/cmaps/78-EUC-H.bcmap",2404],["./runtime/cmaps/78-EUC-V.bcmap",173],["./runtime/cmaps/78-H.bcmap",2379],["./runtime/cmaps/78-RKSJ-H.bcmap",2398],["./runtime/cmaps/78-RKSJ-V.bcmap",173],["./runtime/cmaps/78-V.bcmap",169],["./runtime/cmaps/78ms-RKSJ-H.bcmap",2651],["./runtime/cmaps/78ms-RKSJ-V.bcmap",290],["./runtime/cmaps/83pv-RKSJ-H.bcmap",905],["./runtime/cmaps/90ms-RKSJ-H.bcmap",721],["./runtime/cmaps/90ms-RKSJ-V.bcmap",290],["./runtime/cmaps/90msp-RKSJ-H.bcmap",715],["./runtime/cmaps/90msp-RKSJ-V.bcmap",291],["./runtime/cmaps/90pv-RKSJ-H.bcmap",982],["./runtime/cmaps/90pv-RKSJ-V.bcmap",260],["./runtime/cmaps/Add-H.bcmap",2419],["./runtime/cmaps/Add-RKSJ-H.bcmap",2413],["./runtime/cmaps/Add-RKSJ-V.bcmap",287],["./runtime/cmaps/Add-V.bcmap",282],["./runtime/cmaps/Adobe-CNS1-0.bcmap",317],["./runtime/cmaps/Adobe-CNS1-1.bcmap",371],["./runtime/cmaps/Adobe-CNS1-2.bcmap",376],["./runtime/cmaps/Adobe-CNS1-3.bcmap",401],["./runtime/cmaps/Adobe-CNS1-4.bcmap",405],["./runtime/cmaps/Adobe-CNS1-5.bcmap",406],["./runtime/cmaps/Adobe-CNS1-6.bcmap",406],["./runtime/cmaps/Adobe-CNS1-UCS2.bcmap",41193],["./runtime/cmaps/Adobe-GB1-0.bcmap",217],["./runtime/cmaps/Adobe-GB1-1.bcmap",250],["./runtime/cmaps/Adobe-GB1-2.bcmap",465],["./runtime/cmaps/Adobe-GB1-3.bcmap",470],["./runtime/cmaps/Adobe-GB1-4.bcmap",601],["./runtime/cmaps/Adobe-GB1-5.bcmap",625],["./runtime/cmaps/Adobe-GB1-UCS2.bcmap",33974],["./runtime/cmaps/Adobe-Japan1-0.bcmap",225],["./runtime/cmaps/Adobe-Japan1-1.bcmap",226],["./runtime/cmaps/Adobe-Japan1-2.bcmap",233],["./runtime/cmaps/Adobe-Japan1-3.bcmap",242],["./runtime/cmaps/Adobe-Japan1-4.bcmap",337],["./runtime/cmaps/Adobe-Japan1-5.bcmap",430],["./runtime/cmaps/Adobe-Japan1-6.bcmap",485],["./runtime/cmaps/Adobe-Japan1-UCS2.bcmap",40951],["./runtime/cmaps/Adobe-Korea1-0.bcmap",241],["./runtime/cmaps/Adobe-Korea1-1.bcmap",386],["./runtime/cmaps/Adobe-Korea1-2.bcmap",391],["./runtime/cmaps/Adobe-Korea1-UCS2.bcmap",23293],["./runtime/cmaps/B5-H.bcmap",1086],["./runtime/cmaps/B5-V.bcmap",142],["./runtime/cmaps/B5pc-H.bcmap",1099],["./runtime/cmaps/B5pc-V.bcmap",144],["./runtime/cmaps/CNS-EUC-H.bcmap",1780],["./runtime/cmaps/CNS-EUC-V.bcmap",1920],["./runtime/cmaps/CNS1-H.bcmap",706],["./runtime/cmaps/CNS1-V.bcmap",143],["./runtime/cmaps/CNS2-H.bcmap",504],["./runtime/cmaps/CNS2-V.bcmap",93],["./runtime/cmaps/ETHK-B5-H.bcmap",4426],["./runtime/cmaps/ETHK-B5-V.bcmap",158],["./runtime/cmaps/ETen-B5-H.bcmap",1125],["./runtime/cmaps/ETen-B5-V.bcmap",158],["./runtime/cmaps/ETenms-B5-H.bcmap",101],["./runtime/cmaps/ETenms-B5-V.bcmap",172],["./runtime/cmaps/EUC-H.bcmap",578],["./runtime/cmaps/EUC-V.bcmap",170],["./runtime/cmaps/Ext-H.bcmap",2536],["./runtime/cmaps/Ext-RKSJ-H.bcmap",2542],["./runtime/cmaps/Ext-RKSJ-V.bcmap",218],["./runtime/cmaps/Ext-V.bcmap",215],["./runtime/cmaps/GB-EUC-H.bcmap",549],["./runtime/cmaps/GB-EUC-V.bcmap",179],["./runtime/cmaps/GB-H.bcmap",528],["./runtime/cmaps/GB-V.bcmap",175],["./runtime/cmaps/GBK-EUC-H.bcmap",14692],["./runtime/cmaps/GBK-EUC-V.bcmap",180],["./runtime/cmaps/GBK2K-H.bcmap",19662],["./runtime/cmaps/GBK2K-V.bcmap",219],["./runtime/cmaps/GBKp-EUC-H.bcmap",14686],["./runtime/cmaps/GBKp-EUC-V.bcmap",181],["./runtime/cmaps/GBT-EUC-H.bcmap",7290],["./runtime/cmaps/GBT-EUC-V.bcmap",180],["./runtime/cmaps/GBT-H.bcmap",7269],["./runtime/cmaps/GBT-V.bcmap",176],["./runtime/cmaps/GBTpc-EUC-H.bcmap",7298],["./runtime/cmaps/GBTpc-EUC-V.bcmap",182],["./runtime/cmaps/GBpc-EUC-H.bcmap",557],["./runtime/cmaps/GBpc-EUC-V.bcmap",181],["./runtime/cmaps/H.bcmap",553],["./runtime/cmaps/HKdla-B5-H.bcmap",2654],["./runtime/cmaps/HKdla-B5-V.bcmap",148],["./runtime/cmaps/HKdlb-B5-H.bcmap",2414],["./runtime/cmaps/HKdlb-B5-V.bcmap",148],["./runtime/cmaps/HKgccs-B5-H.bcmap",2292],["./runtime/cmaps/HKgccs-B5-V.bcmap",149],["./runtime/cmaps/HKm314-B5-H.bcmap",1772],["./runtime/cmaps/HKm314-B5-V.bcmap",149],["./runtime/cmaps/HKm471-B5-H.bcmap",2171],["./runtime/cmaps/HKm471-B5-V.bcmap",149],["./runtime/cmaps/HKscs-B5-H.bcmap",4437],["./runtime/cmaps/HKscs-B5-V.bcmap",159],["./runtime/cmaps/Hankaku.bcmap",132],["./runtime/cmaps/Hiragana.bcmap",124],["./runtime/cmaps/KSC-EUC-H.bcmap",1848],["./runtime/cmaps/KSC-EUC-V.bcmap",164],["./runtime/cmaps/KSC-H.bcmap",1831],["./runtime/cmaps/KSC-Johab-H.bcmap",16791],["./runtime/cmaps/KSC-Johab-V.bcmap",166],["./runtime/cmaps/KSC-V.bcmap",160],["./runtime/cmaps/KSCms-UHC-H.bcmap",2787],["./runtime/cmaps/KSCms-UHC-HW-H.bcmap",2789],["./runtime/cmaps/KSCms-UHC-HW-V.bcmap",169],["./runtime/cmaps/KSCms-UHC-V.bcmap",166],["./runtime/cmaps/KSCpc-EUC-H.bcmap",2024],["./runtime/cmaps/KSCpc-EUC-V.bcmap",166],["./runtime/cmaps/Katakana.bcmap",100],["./runtime/cmaps/LICENSE",2080],["./runtime/cmaps/NWP-H.bcmap",2765],["./runtime/cmaps/NWP-V.bcmap",252],["./runtime/cmaps/RKSJ-H.bcmap",534],["./runtime/cmaps/RKSJ-V.bcmap",170],["./runtime/cmaps/Roman.bcmap",96],["./runtime/cmaps/UniCNS-UCS2-H.bcmap",48280],["./runtime/cmaps/UniCNS-UCS2-V.bcmap",156],["./runtime/cmaps/UniCNS-UTF16-H.bcmap",50419],["./runtime/cmaps/UniCNS-UTF16-V.bcmap",156],["./runtime/cmaps/UniCNS-UTF32-H.bcmap",52679],["./runtime/cmaps/UniCNS-UTF32-V.bcmap",160],["./runtime/cmaps/UniCNS-UTF8-H.bcmap",53629],["./runtime/cmaps/UniCNS-UTF8-V.bcmap",157],["./runtime/cmaps/UniGB-UCS2-H.bcmap",43366],["./runtime/cmaps/UniGB-UCS2-V.bcmap",193],["./runtime/cmaps/UniGB-UTF16-H.bcmap",44086],["./runtime/cmaps/UniGB-UTF16-V.bcmap",178],["./runtime/cmaps/UniGB-UTF32-H.bcmap",45738],["./runtime/cmaps/UniGB-UTF32-V.bcmap",182],["./runtime/cmaps/UniGB-UTF8-H.bcmap",46837],["./runtime/cmaps/UniGB-UTF8-V.bcmap",181],["./runtime/cmaps/UniJIS-UCS2-H.bcmap",25439],["./runtime/cmaps/UniJIS-UCS2-HW-H.bcmap",119],["./runtime/cmaps/UniJIS-UCS2-HW-V.bcmap",680],["./runtime/cmaps/UniJIS-UCS2-V.bcmap",664],["./runtime/cmaps/UniJIS-UTF16-H.bcmap",39443],["./runtime/cmaps/UniJIS-UTF16-V.bcmap",643],["./runtime/cmaps/UniJIS-UTF32-H.bcmap",40539],["./runtime/cmaps/UniJIS-UTF32-V.bcmap",677],["./runtime/cmaps/UniJIS-UTF8-H.bcmap",41695],["./runtime/cmaps/UniJIS-UTF8-V.bcmap",678],["./runtime/cmaps/UniJIS2004-UTF16-H.bcmap",39534],["./runtime/cmaps/UniJIS2004-UTF16-V.bcmap",647],["./runtime/cmaps/UniJIS2004-UTF32-H.bcmap",40630],["./runtime/cmaps/UniJIS2004-UTF32-V.bcmap",681],["./runtime/cmaps/UniJIS2004-UTF8-H.bcmap",41779],["./runtime/cmaps/UniJIS2004-UTF8-V.bcmap",682],["./runtime/cmaps/UniJISPro-UCS2-HW-V.bcmap",705],["./runtime/cmaps/UniJISPro-UCS2-V.bcmap",689],["./runtime/cmaps/UniJISPro-UTF8-V.bcmap",726],["./runtime/cmaps/UniJISX0213-UTF32-H.bcmap",40517],["./runtime/cmaps/UniJISX0213-UTF32-V.bcmap",684],["./runtime/cmaps/UniJISX02132004-UTF32-H.bcmap",40608],["./runtime/cmaps/UniJISX02132004-UTF32-V.bcmap",688],["./runtime/cmaps/UniKS-UCS2-H.bcmap",25783],["./runtime/cmaps/UniKS-UCS2-V.bcmap",178],["./runtime/cmaps/UniKS-UTF16-H.bcmap",26327],["./runtime/cmaps/UniKS-UTF16-V.bcmap",164],["./runtime/cmaps/UniKS-UTF32-H.bcmap",26451],["./runtime/cmaps/UniKS-UTF32-V.bcmap",168],["./runtime/cmaps/UniKS-UTF8-H.bcmap",27790],["./runtime/cmaps/UniKS-UTF8-V.bcmap",169],["./runtime/cmaps/V.bcmap",166],["./runtime/cmaps/WP-Symbol.bcmap",179],["./runtime/ocr/eng.traineddata.gz",2952873],["./runtime/ocr/tesseract-core-lstm.wasm.js",3896484],["./runtime/ocr/worker.min.js",111307],["./runtime/standard_fonts/FoxitDingbats.pfb",29513],["./runtime/standard_fonts/FoxitFixed.pfb",17597],["./runtime/standard_fonts/FoxitFixedBold.pfb",18055],["./runtime/standard_fonts/FoxitFixedBoldItalic.pfb",19151],["./runtime/standard_fonts/FoxitFixedItalic.pfb",18746],["./runtime/standard_fonts/FoxitSerif.pfb",19469],["./runtime/standard_fonts/FoxitSerifBold.pfb",19395],["./runtime/standard_fonts/FoxitSerifBoldItalic.pfb",20733],["./runtime/standard_fonts/FoxitSerifItalic.pfb",21227],["./runtime/standard_fonts/FoxitSymbol.pfb",16729],["./runtime/standard_fonts/LICENSE_FOXIT",1553],["./runtime/standard_fonts/LICENSE_LIBERATION",4414],["./runtime/standard_fonts/LiberationSans-Bold.ttf",137052],["./runtime/standard_fonts/LiberationSans-BoldItalic.ttf",135124],["./runtime/standard_fonts/LiberationSans-Italic.ttf",162036],["./runtime/standard_fonts/LiberationSans-Regular.ttf",139512],["./runtime/wasm/LICENSE_JBIG2",12862],["./runtime/wasm/LICENSE_OPENJPEG",2112],["./runtime/wasm/LICENSE_PDFJS_JBIG2",555],["./runtime/wasm/LICENSE_PDFJS_OPENJPEG",1285],["./runtime/wasm/LICENSE_PDFJS_QCMS",1285],["./runtime/wasm/LICENSE_QCMS",1121],["./runtime/wasm/jbig2.wasm",105557],["./runtime/wasm/openjpeg.wasm",250009],["./runtime/wasm/openjpeg_nowasm_fallback.js",451777],["./runtime/wasm/qcms_bg.wasm",94519],["./models/Xenova/all-MiniLM-L6-v2/config.json",650],["./models/Xenova/all-MiniLM-L6-v2/tokenizer.json",711661],["./models/Xenova/all-MiniLM-L6-v2/tokenizer_config.json",366],["./models/Xenova/flan-t5-small/config.json",1532],["./models/Xenova/flan-t5-small/generation_config.json",147],["./models/Xenova/flan-t5-small/tokenizer.json",2422164],["./models/Xenova/flan-t5-small/tokenizer_config.json",2349],["./models/Xenova/all-MiniLM-L6-v2/onnx/model_quantized.onnx",22972370],["./models/Xenova/flan-t5-small/onnx/decoder_model_merged_quantized.onnx",59339331],["./models/Xenova/flan-t5-small/onnx/encoder_model_quantized.onnx",35759127]],version="c19f549b552d23ef";
+const scope = self.registration.scope;
+const prefix = "campus:" + scope + ":";
+const key = prefix + version;
+const urls = new Set(files.map(([p]) => new URL(p, scope).href));
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(key);
+      await cache.addAll(
+        files
+          .filter(
+            ([p]) => !/^\.\/(models|runtime)\//.test(p) && !p.endsWith(".wasm"),
+          )
+          .map(([p]) => p),
+      );
+    })(),
+  ),
+);
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith(prefix) && name !== key) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener("fetch", (e) => {
+  const url = e.request.url === scope ? scope + "index.html" : e.request.url;
+  if (e.request.method !== "GET" || !urls.has(url)) return;
+  e.respondWith(
+    caches
+      .open(key)
+      .then(async (cache) => (await cache.match(url)) || fetch(e.request)),
+  );
+});
+self.addEventListener("message", (e) =>
+  e.waitUntil(
+    (async () => {
+      const send = (text) => e.ports[0].postMessage(text);
+      try {
+        const cache = await caches.open(key);
+        const present = new Set((await cache.keys()).map((req) => req.url));
+        const missing = files.filter(
+          ([p]) => !present.has(new URL(p, scope).href),
+        );
+        const total = missing.reduce((a, [, n]) => a + n, 0);
+        if (total && e.data !== "save")
+          return send(
+            "Download " + Math.ceil(total / 1e6) + " MB for offline use",
+          );
+        for (let i = 0; i < missing.length; i += 6) {
+          send("Saving " + Math.floor((100 * i) / missing.length) + "%…");
+          await cache.addAll(missing.slice(i, i + 6).map(([p]) => p));
+        }
+        send("Ready offline");
+      } catch {
+        send("Download incomplete. Check storage and connection, then retry.");
+      }
+    })(),
+  ),
+);

@@ -17,3 +17,4 @@ Protocol Buffers and FlatBuffers (licenses/protobufjs.txt and licenses/flatbuffe
 
 The college handbook comes from the original RAG_PROJECT.
 Academic Guide and Student Services are fictional examples for testing.
+fflate, Tesseract.js and Tesseract.js Core (see licenses/). English tessdata_best_int from Tesseract OCR, Apache 2.0.
